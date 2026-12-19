@@ -141,7 +141,8 @@ def test_altitude_band(lower, upper, band, elevation, expected) -> None:
         (Altitude(120, VerticalReference.AGL), "120 m AGL"),
         (Altitude(2000 * FEET, VerticalReference.AMSL), "2000 ft AMSL"),
         (Altitude(9500 * FEET, VerticalReference.FL), "FL95"),
-        (UNLIMITED, "FL660"),
+        (UNLIMITED, "UNL"),
+        (Altitude(9500 * FEET * 2, VerticalReference.FL), "FL190"),
     ],
 )
 def test_format_altitude(alt, text) -> None:

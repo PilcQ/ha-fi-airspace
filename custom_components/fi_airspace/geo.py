@@ -13,7 +13,7 @@ from collections.abc import Iterable
 import itertools
 import math
 
-from .models import AirspaceZone, Altitude, Point, Ring, VerticalReference
+from .models import UNLIMITED, AirspaceZone, Altitude, Point, Ring, VerticalReference
 
 FEET = 0.3048
 
@@ -171,6 +171,8 @@ def format_altitude(alt: Altitude) -> str:
     """A short text such as 'SFC', '120 m AGL', '2000 ft AMSL' or 'FL95'."""
     if alt.is_surface:
         return "SFC"
+    if alt == UNLIMITED:
+        return "UNL"
     if alt.reference is VerticalReference.FL:
         return f"FL{round(alt.metres / FEET / 100)}"
     if alt.reference is VerticalReference.AMSL:

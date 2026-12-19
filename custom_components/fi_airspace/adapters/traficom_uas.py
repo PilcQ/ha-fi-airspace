@@ -61,7 +61,10 @@ def windows(applicability: list[dict[str, Any]], now: datetime) -> list[TimeWind
         end = parse_time(item.get("endDateTime"))
         schedule = item.get("schedule") or []
         if all(_whole_day(s) for s in schedule):
-            result.append(TimeWindow(start, end))
+            # A permanent zone's end date is only the end of the published dataset's validity:
+            # the file is read again long before it, so it is not shown as the zone ending.
+            permanent = str(item.get("permanent", "")).upper() == "YES"
+            result.append(TimeWindow(start, None if permanent else end))
             continue
         horizon_end = min(end or now + SCHEDULE_HORIZON, now + SCHEDULE_HORIZON)
         day = max(start, now - timedelta(days=1)).date()

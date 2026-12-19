@@ -7,11 +7,13 @@ from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
 from .coordinator import FiAirspaceConfigEntry, FiAirspaceCoordinator
+from .frontend import async_register_card
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: FiAirspaceConfigEntry) -> bool:
+    await async_register_card(hass)
     coordinator = FiAirspaceCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator

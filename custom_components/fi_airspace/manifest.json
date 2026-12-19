@@ -1,13 +1,22 @@
 {
   "domain": "fi_airspace",
   "name": "Suomen ilmatila",
-  "codeowners": ["@PilcQ"],
+  "after_dependencies": [
+    "frontend"
+  ],
+  "codeowners": [
+    "@PilcQ"
+  ],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/PilcQ/ha-fi-airspace",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/PilcQ/ha-fi-airspace/issues",
-  "requirements": ["pypdf==7.2.0"],
+  "requirements": [
+    "pypdf==7.2.0"
+  ],
   "version": "0.1.0"
 }

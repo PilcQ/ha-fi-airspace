@@ -58,8 +58,9 @@ def test_message_and_reason(zones) -> None:
 def test_permanent_zone_is_active_within_its_validity(zones) -> None:
     z = zones["EFHKUASA"]
     assert z.active_at(NOW)
-    assert not z.active_at(datetime(2027, 5, 1, tzinfo=UTC))
-    assert z.next_change(NOW) == datetime(2027, 4, 21, tzinfo=UTC)
+    # The dataset's validity end is not the zone ending: the file is read again long before it.
+    assert z.active_at(datetime(2027, 5, 1, tzinfo=UTC))
+    assert z.next_change(NOW) is None
 
 
 def test_circle_geometry_and_weekly_schedule(zones) -> None:
