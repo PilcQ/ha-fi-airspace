@@ -9,14 +9,18 @@
           "location": "Location and radius",
           "zone_types": "Areas to follow",
           "altitude_band": "Height band",
-          "sources": "Data sources"
+          "sources": "Data sources",
+          "aircraft_source": "Aircraft and helicopters",
+          "receiver_url": "Your receiver's address"
         },
         "data_description": {
           "name": "A name for the location, such as Home or Cottage. Shown in the device name.",
           "location": "The point to look around, and a radius of 1–100 km. Home Assistant's home location by default.",
           "zone_types": "Prohibited, restricted and danger areas come from the NOTAMs and the AIP, drone zones from Traficom. New temporary areas are those a NOTAM sets up, such as a restriction for a rescue operation.",
           "altitude_band": "Which heights above the ground matter. An area starting above the band does not change the status. Heights above sea level use Home Assistant's elevation setting.",
-          "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off."
+          "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off.",
+          "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
+          "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json."
         }
       },
       "reconfigure": {
@@ -27,14 +31,18 @@
           "location": "Location and radius",
           "zone_types": "Areas to follow",
           "altitude_band": "Height band",
-          "sources": "Data sources"
+          "sources": "Data sources",
+          "aircraft_source": "Aircraft and helicopters",
+          "receiver_url": "Your receiver's address"
         },
         "data_description": {
           "name": "A name for the location, such as Home or Cottage. Shown in the device name.",
           "location": "The point to look around, and a radius of 1–100 km. Home Assistant's home location by default.",
           "zone_types": "Prohibited, restricted and danger areas come from the NOTAMs and the AIP, drone zones from Traficom. New temporary areas are those a NOTAM sets up, such as a restriction for a rescue operation.",
           "altitude_band": "Which heights above the ground matter. An area starting above the band does not change the status. Heights above sea level use Home Assistant's elevation setting.",
-          "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off."
+          "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off.",
+          "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
+          "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json."
         }
       }
     },
@@ -43,7 +51,8 @@
       "invalid_radius": "The radius must be 1–100 km.",
       "no_zone_types": "Choose at least one area type.",
       "no_sources": "Choose at least one data source.",
-      "already_configured": "This place already has airspace monitoring."
+      "already_configured": "This place already has airspace monitoring.",
+      "invalid_receiver_url": "Enter the receiver's aircraft.json address, starting with http:// or https://."
     },
     "abort": {
       "already_configured": "This place already has airspace monitoring.",
@@ -59,13 +68,17 @@
           "location": "Location and radius",
           "zone_types": "Areas to follow",
           "altitude_band": "Height band",
-          "sources": "Data sources"
+          "sources": "Data sources",
+          "aircraft_source": "Aircraft and helicopters",
+          "receiver_url": "Your receiver's address"
         },
         "data_description": {
           "location": "The point to look around, and a radius of 1–100 km. Home Assistant's home location by default.",
           "zone_types": "Prohibited, restricted and danger areas come from the NOTAMs and the AIP, drone zones from Traficom. New temporary areas are those a NOTAM sets up, such as a restriction for a rescue operation.",
           "altitude_band": "Which heights above the ground matter. An area starting above the band does not change the status. Heights above sea level use Home Assistant's elevation setting.",
-          "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off."
+          "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off.",
+          "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
+          "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json."
         }
       }
     },
@@ -74,7 +87,8 @@
       "invalid_radius": "The radius must be 1–100 km.",
       "no_zone_types": "Choose at least one area type.",
       "no_sources": "Choose at least one data source.",
-      "already_configured": "This place already has airspace monitoring."
+      "already_configured": "This place already has airspace monitoring.",
+      "invalid_receiver_url": "Enter the receiver's aircraft.json address, starting with http:// or https://."
     }
   },
   "selector": {
@@ -98,6 +112,13 @@
       "options": {
         "ais": "Fintraffic ANS: NOTAMs and AIP",
         "traficom_uas": "Traficom: UAS geographical zones"
+      }
+    },
+    "aircraft_source": {
+      "options": {
+        "adsbfi": "adsb.fi (open ADS-B network)",
+        "receiver": "My own ADS-B receiver",
+        "off": "No aircraft"
       }
     }
   },
@@ -135,12 +156,22 @@
       },
       "last_updated": {
         "name": "Last updated"
+      },
+      "aircraft_count": {
+        "name": "Aircraft nearby",
+        "unit_of_measurement": "aircraft"
+      },
+      "nearest_aircraft": {
+        "name": "Nearest aircraft"
       }
     }
   },
   "exceptions": {
     "no_sources": {
       "message": "None of the airspace data sources could be read ({sources})."
+    },
+    "aircraft_failed": {
+      "message": "Couldn't read aircraft positions ({error})."
     }
   }
 }

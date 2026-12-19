@@ -34,6 +34,12 @@
       },
       "last_updated": {
         "default": "mdi:update"
+      },
+      "aircraft_count": {
+        "default": "mdi:airplane"
+      },
+      "nearest_aircraft": {
+        "default": "mdi:airplane-marker"
       }
     }
   }

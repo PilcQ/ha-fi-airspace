@@ -208,7 +208,8 @@ async def test_entities_have_stable_unique_ids(hass: HomeAssistant, sources, at_
     registry = er.async_get(hass)
     ids = {e.unique_id for e in er.async_entries_for_config_entry(registry, entry.entry_id)}
     assert f"{entry.entry_id}_status" in ids
-    assert len(ids) == 8
+    assert len(ids) == 10
+    assert f"{entry.entry_id}_aircraft_count" in ids
 
 
 @pytest.mark.parametrize("band", ["drone", "low", "all"])

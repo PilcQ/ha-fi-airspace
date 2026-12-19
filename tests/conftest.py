@@ -20,6 +20,9 @@ PARSERS = [
     "custom_components.fi_airspace.adapters.ais_notam.parse_supplement",
     "custom_components.fi_airspace.adapters.ais_notam.build",
     "custom_components.fi_airspace.coordinator.evaluate",
+    "custom_components.fi_airspace.aircraft_coordinator.parse_payload",
+    "custom_components.fi_airspace.adapters.adsb.parse_routes",
+    "custom_components.fi_airspace.adapters.adsb.parse_airports",
 ]
 
 

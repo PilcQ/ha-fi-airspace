@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
@@ -13,11 +13,16 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    AIRCRAFT_OFF,
+    AIRCRAFT_RECEIVER,
     ALTITUDE_BANDS,
+    CONF_AIRCRAFT_SOURCE,
     CONF_ALTITUDE_BAND,
     CONF_RADIUS,
+    CONF_RECEIVER_URL,
     CONF_SOURCES,
     CONF_ZONE_TYPES,
+    DEFAULT_AIRCRAFT_SOURCE,
     DEFAULT_ALTITUDE_BAND,
     DEFAULT_RADIUS_KM,
     DEFAULT_ZONE_TYPES,
@@ -28,6 +33,9 @@ from .const import (
 )
 from .evaluate import BLOCKING, AirspaceView, evaluate, zone_attributes
 from .hub import SourceHub
+
+if TYPE_CHECKING:
+    from .aircraft_coordinator import AircraftCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -42,6 +50,8 @@ class LocationSettings:
     zone_types: list[str]
     band: str
     sources: list[str]
+    aircraft_source: str = AIRCRAFT_OFF
+    receiver_url: str | None = None
 
     @property
     def point(self) -> tuple[float, float]:
@@ -61,7 +71,17 @@ class LocationSettings:
             zone_types=list(o.get(CONF_ZONE_TYPES, DEFAULT_ZONE_TYPES)),
             band=o.get(CONF_ALTITUDE_BAND, DEFAULT_ALTITUDE_BAND),
             sources=list(o.get(CONF_SOURCES, SOURCE_OPTIONS)),
+            aircraft_source=_aircraft_source(o),
+            receiver_url=o.get(CONF_RECEIVER_URL) or None,
         )
+
+
+def _aircraft_source(options: Any) -> str:
+    source = options.get(CONF_AIRCRAFT_SOURCE, DEFAULT_AIRCRAFT_SOURCE)
+    # A receiver without an address cannot be read.
+    if source == AIRCRAFT_RECEIVER and not options.get(CONF_RECEIVER_URL):
+        return AIRCRAFT_OFF
+    return source
 
 
 class FiAirspaceCoordinator(DataUpdateCoordinator[AirspaceView]):
@@ -76,6 +96,7 @@ class FiAirspaceCoordinator(DataUpdateCoordinator[AirspaceView]):
         self.hub.attach(entry.entry_id, self.settings.sources)
         # Zone ids seen at this location; None until the first update, which fires no events.
         self._seen: set[str] | None = None
+        self.aircraft: AircraftCoordinator | None = None
 
     async def _async_update_data(self) -> AirspaceView:
         now = dt_util.utcnow()

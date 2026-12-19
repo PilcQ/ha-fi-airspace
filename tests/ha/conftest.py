@@ -4,13 +4,27 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from datetime import UTC, datetime
+import re
 
 import pytest
 
+from custom_components.fi_airspace.adapters import adsb
 from custom_components.fi_airspace.adapters.ais.polling import BULLETIN_URL, ENR_5_1_URL
 from custom_components.fi_airspace.adapters.traficom_uas import URL as UAS_URL
 
 from ..conftest import FIXTURES
+
+# Helsinki-Vantaa: the real FIN145 climbs out 8 km away and the test helicopter flies 4 km away.
+EFHK = (60.3179, 24.9496)
+ADSBFI = re.compile(r"https://opendata\.adsb\.fi/api/v3/lat/.*")
+STANDING = FIXTURES / "standing_data"
+
+
+@pytest.fixture(autouse=True)
+def no_adsb_spacing(monkeypatch):
+    """The one-request-a-second limiter would sleep on a frozen clock."""
+    monkeypatch.setattr(adsb, "ADSBFI_SPACING_S", 0)
+
 
 # Inside the new restricted circle EFR1916 of the real bulletin, while it is in force (24.12. 07-14 UTC).
 TURKU_AREA = (60.4505, 22.2758)
@@ -34,6 +48,14 @@ def sources(aioclient_mock) -> Generator:
         headers={"ETag": '"abc"', "Last-Modified": "Sat, 19 Dec 2026 20:01:33 GMT"},
     )
     aioclient_mock.get(ENR_5_1_URL, status=503)
+    aioclient_mock.get(ADSBFI, content=(FIXTURES / "adsbfi_v3.json").read_bytes())
+    base = adsb.STANDING_DATA
+    aioclient_mock.get(f"{base}/routes/schema-01/F/FIN-all.csv", text=(STANDING / "FIN-all.csv").read_text("utf-8"))
+    for prefix in ("EF", "VT", "YM"):
+        aioclient_mock.get(
+            f"{base}/airports/schema-01/{prefix[0]}/{prefix}.csv", text=(STANDING / f"{prefix}.csv").read_text("utf-8")
+        )
+    aioclient_mock.get(re.compile(re.escape(base) + ".*"), status=404)
     yield aioclient_mock
 
 

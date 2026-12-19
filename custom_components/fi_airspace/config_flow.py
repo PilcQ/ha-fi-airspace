@@ -14,15 +14,22 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 import voluptuous as vol
 
 from .const import (
+    AIRCRAFT_RECEIVER,
+    AIRCRAFT_SOURCE_OPTIONS,
     ALTITUDE_BANDS,
+    CONF_AIRCRAFT_SOURCE,
     CONF_ALTITUDE_BAND,
     CONF_RADIUS,
+    CONF_RECEIVER_URL,
     CONF_SOURCES,
     CONF_ZONE_TYPES,
+    DEFAULT_AIRCRAFT_SOURCE,
     DEFAULT_ALTITUDE_BAND,
     DEFAULT_RADIUS_KM,
     DEFAULT_ZONE_TYPES,
@@ -76,6 +83,16 @@ def _schema(defaults: dict[str, Any], *, with_name: bool) -> vol.Schema:
                     translation_key=CONF_SOURCES,
                 )
             ),
+            vol.Required(CONF_AIRCRAFT_SOURCE, default=defaults[CONF_AIRCRAFT_SOURCE]): SelectSelector(
+                SelectSelectorConfig(
+                    options=AIRCRAFT_SOURCE_OPTIONS,
+                    mode=SelectSelectorMode.DROPDOWN,
+                    translation_key=CONF_AIRCRAFT_SOURCE,
+                )
+            ),
+            vol.Optional(
+                CONF_RECEIVER_URL, description={"suggested_value": defaults.get(CONF_RECEIVER_URL) or None}
+            ): TextSelector(TextSelectorConfig(type=TextSelectorType.URL)),
         }
     )
     return vol.Schema(fields)
@@ -96,6 +113,10 @@ def _options(user_input: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]
         errors[CONF_ZONE_TYPES] = "no_zone_types"
     if not user_input.get(CONF_SOURCES):
         errors[CONF_SOURCES] = "no_sources"
+    aircraft = user_input.get(CONF_AIRCRAFT_SOURCE, DEFAULT_AIRCRAFT_SOURCE)
+    receiver = str(user_input.get(CONF_RECEIVER_URL) or "").strip()
+    if aircraft == AIRCRAFT_RECEIVER and not receiver.lower().startswith(("http://", "https://")):
+        errors[CONF_RECEIVER_URL] = "invalid_receiver_url"
     return (
         {
             CONF_LATITUDE: round(lat, 5),
@@ -104,6 +125,8 @@ def _options(user_input: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]
             CONF_ZONE_TYPES: list(user_input.get(CONF_ZONE_TYPES, [])),
             CONF_ALTITUDE_BAND: user_input.get(CONF_ALTITUDE_BAND, DEFAULT_ALTITUDE_BAND),
             CONF_SOURCES: list(user_input.get(CONF_SOURCES, [])),
+            CONF_AIRCRAFT_SOURCE: aircraft,
+            CONF_RECEIVER_URL: receiver,
         },
         errors,
     )
@@ -118,6 +141,8 @@ def _defaults(hass: HomeAssistant) -> dict[str, Any]:
         CONF_ZONE_TYPES: list(DEFAULT_ZONE_TYPES),
         CONF_ALTITUDE_BAND: DEFAULT_ALTITUDE_BAND,
         CONF_SOURCES: list(SOURCE_OPTIONS),
+        CONF_AIRCRAFT_SOURCE: DEFAULT_AIRCRAFT_SOURCE,
+        CONF_RECEIVER_URL: "",
     }
 
 

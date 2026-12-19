@@ -15,6 +15,10 @@ cards:
         entity: sensor.fi_airspace_status
         attribute: valid_until
         name: Tila voimassa asti
+      - entity: sensor.fi_airspace_aircraft_count
+        name: Lentokoneita lähellä
+      - entity: sensor.fi_airspace_nearest_aircraft
+        name: Lähin lentokone
 
   - type: markdown
     title: Lähteiden tila

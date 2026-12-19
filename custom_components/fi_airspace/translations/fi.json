@@ -9,14 +9,18 @@
           "location": "Sijainti ja säde",
           "zone_types": "Seurattavat alueet",
           "altitude_band": "Korkeusalue",
-          "sources": "Tietolähteet"
+          "sources": "Tietolähteet",
+          "aircraft_source": "Lentokoneet ja helikopterit",
+          "receiver_url": "Oman vastaanottimen osoite"
         },
         "data_description": {
           "name": "Sijainnin nimi, esimerkiksi Koti tai Mökki. Näkyy laitteen nimessä.",
           "location": "Piste, jonka ympäriltä alueet haetaan, ja säde 1–100 km. Oletuksena Home Assistantin kotisijainti.",
           "zone_types": "Kielto-, rajoitus- ja vaara-alueet tulevat NOTAMeista ja AIP:stä, drone-vyöhykkeet Traficomilta. Uudet tilapäiset alueet ovat NOTAMilla perustettuja, esimerkiksi pelastustoiminnan rajoitusalueita.",
           "altitude_band": "Mitkä korkeudet maanpinnasta kiinnostavat. Alue, joka alkaa valitun alueen yläpuolelta, ei vaikuta tilaan. Merenpinnasta annetut korkeudet lasketaan Home Assistantin korkeusasetuksen avulla.",
-          "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään."
+          "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään.",
+          "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
+          "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json."
         }
       },
       "reconfigure": {
@@ -27,14 +31,18 @@
           "location": "Sijainti ja säde",
           "zone_types": "Seurattavat alueet",
           "altitude_band": "Korkeusalue",
-          "sources": "Tietolähteet"
+          "sources": "Tietolähteet",
+          "aircraft_source": "Lentokoneet ja helikopterit",
+          "receiver_url": "Oman vastaanottimen osoite"
         },
         "data_description": {
           "name": "Sijainnin nimi, esimerkiksi Koti tai Mökki. Näkyy laitteen nimessä.",
           "location": "Piste, jonka ympäriltä alueet haetaan, ja säde 1–100 km. Oletuksena Home Assistantin kotisijainti.",
           "zone_types": "Kielto-, rajoitus- ja vaara-alueet tulevat NOTAMeista ja AIP:stä, drone-vyöhykkeet Traficomilta. Uudet tilapäiset alueet ovat NOTAMilla perustettuja, esimerkiksi pelastustoiminnan rajoitusalueita.",
           "altitude_band": "Mitkä korkeudet maanpinnasta kiinnostavat. Alue, joka alkaa valitun alueen yläpuolelta, ei vaikuta tilaan. Merenpinnasta annetut korkeudet lasketaan Home Assistantin korkeusasetuksen avulla.",
-          "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään."
+          "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään.",
+          "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
+          "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json."
         }
       }
     },
@@ -43,7 +51,8 @@
       "invalid_radius": "Säteen pitää olla 1–100 km.",
       "no_zone_types": "Valitse vähintään yksi aluetyyppi.",
       "no_sources": "Valitse vähintään yksi tietolähde.",
-      "already_configured": "Tälle paikalle on jo asetettu ilmatilan seuranta."
+      "already_configured": "Tälle paikalle on jo asetettu ilmatilan seuranta.",
+      "invalid_receiver_url": "Anna vastaanottimen aircraft.json-osoite, joka alkaa http:// tai https://."
     },
     "abort": {
       "already_configured": "Tälle paikalle on jo asetettu ilmatilan seuranta.",
@@ -59,13 +68,17 @@
           "location": "Sijainti ja säde",
           "zone_types": "Seurattavat alueet",
           "altitude_band": "Korkeusalue",
-          "sources": "Tietolähteet"
+          "sources": "Tietolähteet",
+          "aircraft_source": "Lentokoneet ja helikopterit",
+          "receiver_url": "Oman vastaanottimen osoite"
         },
         "data_description": {
           "location": "Piste, jonka ympäriltä alueet haetaan, ja säde 1–100 km. Oletuksena Home Assistantin kotisijainti.",
           "zone_types": "Kielto-, rajoitus- ja vaara-alueet tulevat NOTAMeista ja AIP:stä, drone-vyöhykkeet Traficomilta. Uudet tilapäiset alueet ovat NOTAMilla perustettuja, esimerkiksi pelastustoiminnan rajoitusalueita.",
           "altitude_band": "Mitkä korkeudet maanpinnasta kiinnostavat. Alue, joka alkaa valitun alueen yläpuolelta, ei vaikuta tilaan. Merenpinnasta annetut korkeudet lasketaan Home Assistantin korkeusasetuksen avulla.",
-          "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään."
+          "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään.",
+          "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
+          "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json."
         }
       }
     },
@@ -74,7 +87,8 @@
       "invalid_radius": "Säteen pitää olla 1–100 km.",
       "no_zone_types": "Valitse vähintään yksi aluetyyppi.",
       "no_sources": "Valitse vähintään yksi tietolähde.",
-      "already_configured": "Tälle paikalle on jo asetettu ilmatilan seuranta."
+      "already_configured": "Tälle paikalle on jo asetettu ilmatilan seuranta.",
+      "invalid_receiver_url": "Anna vastaanottimen aircraft.json-osoite, joka alkaa http:// tai https://."
     }
   },
   "selector": {
@@ -98,6 +112,13 @@
       "options": {
         "ais": "Fintraffic ANS: NOTAMit ja AIP",
         "traficom_uas": "Traficom: UAS-ilmatilavyöhykkeet"
+      }
+    },
+    "aircraft_source": {
+      "options": {
+        "adsbfi": "adsb.fi (avoin ADS-B-verkko)",
+        "receiver": "Oma ADS-B-vastaanotin",
+        "off": "Ei koneita"
       }
     }
   },
@@ -135,12 +156,22 @@
       },
       "last_updated": {
         "name": "Viimeisin päivitys"
+      },
+      "aircraft_count": {
+        "name": "Lentokoneet lähellä",
+        "unit_of_measurement": "konetta"
+      },
+      "nearest_aircraft": {
+        "name": "Lähin lentokone"
       }
     }
   },
   "exceptions": {
     "no_sources": {
       "message": "Yhtäkään ilmatilan tietolähdettä ei saatu luettua ({sources})."
+    },
+    "aircraft_failed": {
+      "message": "Lentokoneiden sijainteja ei saatu luettua ({error})."
     }
   }
 }

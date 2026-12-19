@@ -45,7 +45,20 @@ What becomes a zone: each set of areas one NOTAM activates (`ACT`) or establishe
 
 State-border stretches (EFR100, EFD400) use the National Land Survey of Finland's border line, CC BY 4.0, bundled as `adapters/ais/border.json` (see `LICENSE-border`).
 
-## 3. AUP/UUP (Eurocontrol)
+## 3. Aircraft – adsb.fi, your own receiver and VRS routes
+
+| | |
+| --- | --- |
+| Adapter | `adapters/adsb.py`, parsing in `aircraft.py`, coordinator `aircraft_coordinator.py` |
+| adsb.fi | `https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{NM}` – aircraft within a radius (at most 250 NM), ADSBExchange v2 JSON (`ac[]`, `now` in ms) |
+| Terms | Free for personal, non-commercial use; cite adsb.fi with a link (done in the attribution and on the card). At most one request a second: a shared limiter spaces the requests of all locations 1.1 s apart. |
+| Own receiver | `aircraft.json` of readsb, dump1090-fa or tar1090 (`aircraft[]`, `now` in seconds), read every 5 seconds. Only the address is stored; diagnostics say only whether one is set. |
+| Routes | [vradarserver/standing-data](https://github.com/vradarserver/standing-data), CC0: `routes/schema-01/{c}/{CODE}-all.csv` (or `-{n}.csv` for the largest airlines) and `airports/schema-01/{c}/{XX}.csv` from raw.githubusercontent.com. Each file is cached for 24 hours and at most 4 new callsigns are looked up per update. A route is shown only when the aircraft is within max(60 km, 15 % of the leg) of the leg. |
+| Left out | adsb.lol route API (answered 201 with an empty body, then 429); OpenSky (needs an account for useful limits); Flightradar24 and FlightAware (commercial, no open terms). |
+
+Normalisation: altitude from barometric feet to metres (`ground` → on the ground, left out by default), speed from knots to km/h, vertical rate from ft/min to m/s, emitter category A1–A7/B1–B7 to plane, helicopter, glider, balloon, ultralight or drone (with known helicopter type designators when the category is missing). Surface vehicles (C*) are skipped. Positions older than 60 s are dropped. Tracks are kept in memory for 15 minutes, at most 60 points per aircraft.
+
+## 4. AUP/UUP (Eurocontrol)
 
 Daily activations of reservable areas (TSA/TRA) are published through Eurocontrol NM B2B, which needs a contract and a certificate. Not used. The NOTAM bulletin carries the activations that matter on the ground.
 

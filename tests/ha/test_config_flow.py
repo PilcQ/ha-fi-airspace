@@ -28,6 +28,23 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
     assert result["title"] == "Koti"
     assert result["options"][CONF_RADIUS] == 20.0
     assert result["result"].unique_id == "61.498,23.761"
+    # Aircraft from adsb.fi unless chosen otherwise.
+    assert result["options"]["aircraft_source"] == "adsbfi"
+
+
+async def test_receiver_needs_an_address(hass: HomeAssistant) -> None:
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], FORM | {"aircraft_source": "receiver", "receiver_url": "192.168.1.20"}
+    )
+    assert result["errors"] == {"receiver_url": "invalid_receiver_url"}
+    with _no_setup():
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            FORM | {"aircraft_source": "receiver", "receiver_url": " http://192.168.1.20:8080/data/aircraft.json "},
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"]["receiver_url"] == "http://192.168.1.20:8080/data/aircraft.json"
 
 
 async def test_errors(hass: HomeAssistant) -> None:

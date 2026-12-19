@@ -19,7 +19,10 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: FiAirsp
             "zone_types": s.zone_types,
             "altitude_band": s.band,
             "sources": s.sources,
+            "aircraft_source": s.aircraft_source,
+            "receiver_configured": bool(s.receiver_url),
         },
+        "aircraft": _aircraft(coordinator),
         "last_update_success": coordinator.last_update_success,
         "view": None
         if view is None
@@ -35,4 +38,20 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: FiAirsp
         },
         # Errors are type names and HTTP texts, which carry no location.
         "sources": coordinator.hub.diagnostics(),
+    }
+
+
+def _aircraft(coordinator) -> dict[str, Any] | None:
+    """Counts only: positions and callsigns near home would show where the user lives."""
+    ac = coordinator.aircraft
+    if ac is None:
+        return None
+    view = ac.data
+    return {
+        "last_update_success": ac.last_update_success,
+        "failures": ac.failures,
+        "route_errors": ac.routes.errors,
+        "aircraft": None if view is None else view.total,
+        "with_route": None if view is None else sum(1 for a in view.aircraft if a.route),
+        "kinds": None if view is None else sorted({a.kind for a in view.aircraft}),
     }

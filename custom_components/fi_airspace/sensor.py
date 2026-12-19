@@ -17,9 +17,18 @@ from homeassistant.const import EntityCategory, UnitOfLength
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import STATUS_CAUTION, STATUS_FREE, STATUS_RESTRICTED
+from .aircraft import KIND_HELICOPTER, aircraft_attributes
+from .aircraft_coordinator import AircraftCoordinator, AircraftView
+from .const import (
+    AIRCRAFT_ADSBFI,
+    AIRCRAFT_ATTRIBUTION,
+    RECEIVER_ATTRIBUTION,
+    STATUS_CAUTION,
+    STATUS_FREE,
+    STATUS_RESTRICTED,
+)
 from .coordinator import FiAirspaceConfigEntry, FiAirspaceCoordinator
-from .entity import FiAirspaceEntity
+from .entity import FiAirspaceEntity, LocationEntity
 from .evaluate import AirspaceView, geojson, iso, notam_attributes, zones_attribute
 from .geo import format_altitude
 
@@ -102,13 +111,56 @@ SENSORS: tuple[FiAirspaceSensorDescription, ...] = (
 )
 
 
+@dataclass(frozen=True, kw_only=True)
+class AircraftSensorDescription(SensorEntityDescription):
+    value: Callable[[AircraftView], Any]
+    attributes: Callable[[AircraftView, AircraftCoordinator], dict[str, Any]] | None = None
+    unrecorded: frozenset[str] = frozenset()
+
+
+def _nearest_aircraft_attrs(view: AircraftView, _c) -> dict[str, Any]:
+    a = view.nearest
+    if a is None:
+        return {}
+    attrs = aircraft_attributes(a)
+    attrs.pop("trail")
+    return attrs
+
+
+AIRCRAFT_SENSORS: tuple[AircraftSensorDescription, ...] = (
+    AircraftSensorDescription(
+        key="aircraft_count",
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda v: v.total,
+        attributes=lambda v, c: {
+            "helicopters": v.count(KIND_HELICOPTER),
+            "aircraft": [aircraft_attributes(a) for a in v.aircraft],
+            "listed": len(v.aircraft),
+            "center": [c.center[0], c.center[1]],
+            "radius_km": c.radius_km,
+            "source": c.source,
+        },
+        unrecorded=frozenset({"aircraft", "listed", "center", "radius_km", "source"}),
+    ),
+    AircraftSensorDescription(
+        key="nearest_aircraft",
+        value=lambda v: v.nearest.label if v.nearest else None,
+        attributes=_nearest_aircraft_attrs,
+        unrecorded=frozenset({"route", "lat", "lon", "track", "bearing", "vertical_rate_ms", "speed_kmh", "hex"}),
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: FiAirspaceConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(FiAirspaceSensor(coordinator, d) for d in SENSORS)
+    entities: list[SensorEntity] = [FiAirspaceSensor(coordinator, d) for d in SENSORS]
+    if coordinator.aircraft is not None:
+        entities.extend(AircraftSensor(coordinator.aircraft, d) for d in AIRCRAFT_SENSORS)
+    async_add_entities(entities)
 
 
 class FiAirspaceSensor(FiAirspaceEntity, SensorEntity):
@@ -126,5 +178,27 @@ class FiAirspaceSensor(FiAirspaceEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         if self.entity_description.attributes is None:
+            return None
+        return self.entity_description.attributes(self.coordinator.data, self.coordinator)
+
+
+class AircraftSensor(LocationEntity[AircraftCoordinator], SensorEntity):
+    entity_description: AircraftSensorDescription
+
+    def __init__(self, coordinator: AircraftCoordinator, description: AircraftSensorDescription) -> None:
+        super().__init__(coordinator, description.key, "sensor")
+        self.entity_description = description
+        self._unrecorded_attributes = description.unrecorded
+        self._attr_attribution = AIRCRAFT_ATTRIBUTION if coordinator.source == AIRCRAFT_ADSBFI else RECEIVER_ATTRIBUTION
+
+    @property
+    def native_value(self) -> str | int | None:
+        if self.coordinator.data is None:
+            return None
+        return self.entity_description.value(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self.entity_description.attributes is None or self.coordinator.data is None:
             return None
         return self.entity_description.attributes(self.coordinator.data, self.coordinator)

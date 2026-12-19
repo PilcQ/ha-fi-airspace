@@ -48,5 +48,18 @@ STATUS_RESTRICTED: Final = "restricted"
 STATUS_COLORS: Final = {STATUS_FREE: "green", STATUS_CAUTION: "amber", STATUS_RESTRICTED: "red"}
 
 EVENT_NEW_RESTRICTION: Final = f"{DOMAIN}_new_restriction"
+EVENT_AIRCRAFT_NEARBY: Final = f"{DOMAIN}_aircraft_nearby"
+
+# Aircraft from ADS-B.
+CONF_AIRCRAFT_SOURCE: Final = "aircraft_source"
+CONF_RECEIVER_URL: Final = "receiver_url"
+AIRCRAFT_OFF: Final = "off"
+AIRCRAFT_ADSBFI: Final = "adsbfi"
+AIRCRAFT_RECEIVER: Final = "receiver"
+AIRCRAFT_SOURCE_OPTIONS: Final = [AIRCRAFT_ADSBFI, AIRCRAFT_RECEIVER, AIRCRAFT_OFF]
+DEFAULT_AIRCRAFT_SOURCE: Final = AIRCRAFT_ADSBFI
+AIRCRAFT_INTERVALS: Final = {AIRCRAFT_ADSBFI: timedelta(seconds=15), AIRCRAFT_RECEIVER: timedelta(seconds=5)}
+AIRCRAFT_ATTRIBUTION: Final = "adsb.fi (https://adsb.fi), reitit: Virtual Radar Server standing data (CC0)"
+RECEIVER_ATTRIBUTION: Final = "Oma ADS-B-vastaanotin, reitit: Virtual Radar Server standing data (CC0)"
 STORAGE_VERSION: Final = 1
 STORAGE_KEY: Final = f"{DOMAIN}.sources"
