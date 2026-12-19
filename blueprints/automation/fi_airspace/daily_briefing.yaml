@@ -1,0 +1,99 @@
+blueprint:
+  name: Ilmatila – päivittäinen katsaus / daily airspace briefing
+  description: >-
+    Lähettää valittuun aikaan katsauksen lähialueen ilmatilasta: tila, aktiivisten alueiden ja
+    NOTAMien määrä sekä lähin rajoitus. Voit lähettää sen vain silloin, kun alueita on.
+
+
+    Sends a daily briefing of the airspace nearby at a chosen time: the status, the number of
+    active areas and NOTAMs, and the nearest restriction. Optionally only when there are areas.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/ha-fi-airspace/blob/main/blueprints/automation/fi_airspace/daily_briefing.yaml
+  homeassistant:
+    min_version: "2024.12.0"
+  input:
+    status_sensor:
+      name: Ilmatilan tila -anturi / Airspace status sensor
+      description: sensor.fi_airspace_status tai toisen sijainnin vastaava.
+      selector:
+        entity:
+          filter:
+            - integration: fi_airspace
+              domain: sensor
+    zones_sensor:
+      name: Aktiiviset alueet -anturi / Active zones sensor
+      description: Saman sijainnin sensor.fi_airspace_active_zones_count.
+      selector:
+        entity:
+          filter:
+            - integration: fi_airspace
+              domain: sensor
+    notams_sensor:
+      name: NOTAM-anturi / NOTAM sensor
+      description: Saman sijainnin sensor.fi_airspace_notams_count.
+      selector:
+        entity:
+          filter:
+            - integration: fi_airspace
+              domain: sensor
+    time:
+      name: Kellonaika / Time
+      default: "08:00:00"
+      selector:
+        time: {}
+    only_with_zones:
+      name: Vain kun alueita on / Only when there are areas
+      default: true
+      selector:
+        boolean: {}
+    notify_device:
+      name: Puhelin / Phone
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    title:
+      name: Otsikko / Title
+      default: "🛸 Päivän ilmatilakatsaus"
+      selector:
+        text: {}
+
+mode: single
+
+variables:
+  status_entity: !input status_sensor
+  zones_entity: !input zones_sensor
+  notams_entity: !input notams_sensor
+  only_with_zones: !input only_with_zones
+  status_names:
+    free: vapaa
+    caution: huomio
+    restricted: rajoitettu
+
+triggers:
+  - trigger: time
+    at: !input time
+
+conditions:
+  # Nothing is sent from data that is unavailable.
+  - condition: template
+    value_template: >-
+      {{ states(status_entity) in ['free', 'caution', 'restricted']
+         and is_number(states(zones_entity)) }}
+  - condition: template
+    value_template: "{{ not only_with_zones or states(zones_entity) | int(0) > 0 }}"
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: !input title
+    message: >-
+      Tila: {{ status_names.get(states(status_entity), states(status_entity)) }}.
+      Lähistöllä {{ states(zones_entity) }} aktiivista aluetta
+      ja {{ states(notams_entity) | int(0) }} NOTAM-ilmoitusta.
+      {%- set reason = state_attr(status_entity, 'reason') %}
+      {%- if reason %} Lähin: {{ reason }}.{% endif %}
+    data:
+      tag: fi-airspace-briefing

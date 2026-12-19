@@ -11,7 +11,7 @@ extend-exclude = ["custom_components/fi_airspace/adapters/ais", "tests/ais"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
-ignore = ["RUF001", "RUF002", "RUF003"]
+ignore = ["RUF001", "RUF002", "RUF003", "E501"]
 
 [tool.ruff.lint.isort]
 force-sort-within-sections = true

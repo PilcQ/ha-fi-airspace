@@ -1,0 +1,74 @@
+# Suomen ilmatila – yleiskuva / overview
+# Lisää kojelautaan: Muokkaa kojelautaa > ⋮ > Raw-asetukset, tai kortiksi: Lisää kortti > Manuaalinen.
+# Add to a dashboard as a manual card. Entity ids are those of the first location.
+type: vertical-stack
+cards:
+  - type: custom:fi-airspace-status-card
+
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: sensor.fi_airspace_status
+        state: restricted
+    card:
+      type: markdown
+      content: >-
+        ## 🔴 Ilmatila rajoitettu
+
+        Sijainnissa on voimassa kielto- tai rajoitusalue:
+        **{{ state_attr('sensor.fi_airspace_status', 'reason') or '–' }}**.
+        Lennättäminen vaatii luvan.
+
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: sensor.fi_airspace_status
+        state: caution
+    card:
+      type: markdown
+      content: >-
+        ## 🟡 Huomio ilmatilassa
+
+        Lähistöllä on rajoituksia ({{ state_attr('sensor.fi_airspace_status', 'reason') or '–' }}).
+        Tarkista korkeudet ja ohjeet ennen lentoa.
+
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: sensor.fi_airspace_status
+        state: free
+    card:
+      type: markdown
+      content: >-
+        ## 🟢 Ilmatila vapaa
+
+        Ei aktiivisia rajoituksia valitulla säteellä ja korkeudella.
+
+  - type: custom:fi-airspace-card
+    show_list: true
+    list_count: 15
+
+  - type: glance
+    entities:
+      - entity: binary_sensor.fi_airspace_restricted_at_home
+        name: Koti rajoitettu
+      - entity: sensor.fi_airspace_active_zones_count
+        name: Alueet
+      - entity: sensor.fi_airspace_notams_count
+        name: NOTAMit
+      - entity: sensor.fi_airspace_nearest_restriction_distance
+        name: Lähin rajoitus
+
+  - type: markdown
+    title: Voimassa olevat alueet lähistöllä
+    content: >-
+      {% set zones = state_attr('sensor.fi_airspace_active_zones_count', 'zones') or [] %}
+      {% if zones | count > 0 %}
+      | Alue | Tyyppi | Korkeudet | Etäisyys | Tila |
+      | :--- | :--- | :--- | ---: | :--- |
+      {% for z in zones %}
+      | **{{ z.name }}** | `{{ z.type }}` | {{ z.lower }}–{{ z.upper }} | {{ z.dist_km }} km | {{ 'voimassa' if z.active else 'alkaa pian' }} |
+      {% endfor %}
+      {% else %}
+      Ei voimassa olevia alueita valitulla säteellä.
+      {% endif %}

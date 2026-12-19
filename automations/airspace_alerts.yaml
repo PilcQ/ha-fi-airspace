@@ -1,0 +1,65 @@
+# Suomen ilmatila – valmiit automaatiot / ready-made automations
+# Sama toiminta löytyy blueprinteinä kansiosta blueprints/automation/fi_airspace.
+# Vaihda notify.mobile_app_puhelin omaan puhelimeesi. / Replace notify.mobile_app_puhelin with your phone.
+
+- id: fi_airspace_home_restriction_alert
+  alias: "Ilmatila: varoitus kotipisteen rajoituksesta"
+  description: Ilmoitus puhelimeen, kun kotiin tulee voimaan kielto- tai rajoitusalue.
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.fi_airspace_restricted_at_home
+      from: "off"
+      to: "on"
+  actions:
+    - action: notify.mobile_app_puhelin
+      data:
+        title: "⚠️ Ilmatilarajoitus voimassa"
+        message: >-
+          Kotisi ilmatilassa on nyt voimassa rajoitus:
+          {{ state_attr('sensor.fi_airspace_status', 'reason') or 'tuntematon alue' }}.
+          Lennättäminen vaatii luvan.
+        data:
+          tag: fi-airspace-home
+          push:
+            sound: default
+            interruption-level: time-sensitive
+
+- id: fi_airspace_daily_briefing
+  alias: "Ilmatila: päivittäinen katsaus klo 8"
+  description: Aamukatsaus lähialueen ilmatilasta, kun alueita on.
+  mode: single
+  triggers:
+    - trigger: time
+      at: "08:00:00"
+  conditions:
+    - condition: numeric_state
+      entity_id: sensor.fi_airspace_active_zones_count
+      above: 0
+  actions:
+    - action: notify.mobile_app_puhelin
+      data:
+        title: "🛸 Päivän ilmatilakatsaus"
+        message: >-
+          Lähialueellasi on {{ states('sensor.fi_airspace_active_zones_count') }} aktiivista aluetta
+          ja {{ states('sensor.fi_airspace_notams_count') | int(0) }} NOTAM-ilmoitusta.
+          Tila: {{ {'free': 'vapaa', 'caution': 'huomio', 'restricted': 'rajoitettu'}.get(states('sensor.fi_airspace_status'), states('sensor.fi_airspace_status')) }}.
+
+- id: fi_airspace_new_restriction_nearby
+  alias: "Ilmatila: uusi rajoitusalue alle 25 km päässä"
+  description: Ilmoitus, kun NOTAMilla tulee uusi kielto- tai rajoitusalue lähelle.
+  mode: queued
+  triggers:
+    - trigger: event
+      event_type: fi_airspace_new_restriction
+  conditions:
+    - condition: template
+      value_template: "{{ trigger.event.data.dist_km | float(999) <= 25 }}"
+  actions:
+    - action: notify.mobile_app_puhelin
+      data:
+        title: "🚁 Uusi ilmatilarajoitus"
+        message: >-
+          {{ trigger.event.data.name }} ({{ trigger.event.data.lower }}–{{ trigger.event.data.upper }}),
+          {{ trigger.event.data.dist_km }} km päässä,
+          {{ 'voimassa nyt' if trigger.event.data.active else 'alkaa pian' }}.

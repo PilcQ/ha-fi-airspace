@@ -1,0 +1,68 @@
+blueprint:
+  name: Ilmatila – rajoitus kotona / airspace restricted at home
+  description: >-
+    Lähettää puhelimeen ilmoituksen, kun sijaintiin tulee voimaan kielto- tai rajoitusalue,
+    esimerkiksi pelastustoiminnan tilapäinen rajoitusalue tai drone-kieltovyöhyke. Ei ilmoita
+    Home Assistantin käynnistyessä eikä silloin, kun tieto on hetken tavoittamattomissa.
+
+
+    Sends a phone notification when a prohibited or restricted area comes into force at the
+    location. Quiet at Home Assistant start and when the data is briefly unavailable.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/ha-fi-airspace/blob/main/blueprints/automation/fi_airspace/home_restriction.yaml
+  homeassistant:
+    min_version: "2024.12.0"
+  input:
+    restricted_sensor:
+      name: Rajoitus kotona -anturi / Restricted at home sensor
+      description: binary_sensor.fi_airspace_restricted_at_home tai toisen sijainnin vastaava.
+      selector:
+        entity:
+          filter:
+            - integration: fi_airspace
+              domain: binary_sensor
+    status_sensor:
+      name: Ilmatilan tila -anturi / Airspace status sensor
+      description: Saman sijainnin sensor.fi_airspace_status, josta luetaan syy.
+      selector:
+        entity:
+          filter:
+            - integration: fi_airspace
+              domain: sensor
+    notify_device:
+      name: Puhelin / Phone
+      description: Laite, jossa on Home Assistant -sovellus. / The device with the Home Assistant app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    title:
+      name: Otsikko / Title
+      default: "⚠️ Ilmatilarajoitus voimassa"
+      selector:
+        text: {}
+
+mode: single
+
+variables:
+  status_entity: !input status_sensor
+
+triggers:
+  - trigger: state
+    entity_id: !input restricted_sensor
+    from: "off"
+    to: "on"
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: !input title
+    message: >-
+      Sijainnissa on nyt voimassa rajoitus: {{ state_attr(status_entity, 'reason') or 'tuntematon alue' }}.
+      {%- set until = state_attr(status_entity, 'valid_until') %}
+      {%- if until %} Voimassa vielä noin {{ ((as_timestamp(until) - as_timestamp(now())) / 3600) | round(1) }} h.{% endif %}
+      Lennättäminen vaatii luvan.
+    data:
+      tag: fi-airspace-home

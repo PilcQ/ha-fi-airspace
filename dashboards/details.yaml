@@ -1,0 +1,63 @@
+# Suomen ilmatila – yksityiskohdat ja NOTAM-raportti / details and NOTAM report
+type: vertical-stack
+cards:
+  - type: entities
+    title: Järjestelmän tila ja lähteet
+    show_header_toggle: false
+    entities:
+      - entity: sensor.fi_airspace_last_updated
+        name: Viimeisin päivitys
+      - entity: sensor.fi_airspace_nearest_restriction
+        name: Lähin rajoitus
+      - entity: sensor.fi_airspace_nearest_restriction_distance
+        name: Etäisyys lähimpään rajoitukseen
+      - type: attribute
+        entity: sensor.fi_airspace_status
+        attribute: valid_until
+        name: Tila voimassa asti
+
+  - type: markdown
+    title: Lähteiden tila
+    content: >-
+      {% set s = state_attr('sensor.fi_airspace_last_updated', 'adapters_status') or {} %}
+      {% set names = {'ais': 'Fintraffic ANS (NOTAM, AIP)', 'traficom_uas': 'Traficom (UAS-vyöhykkeet)'} %}
+      {% set icons = {'ok': '🟢', 'stale': '🟡', 'error': '🔴', 'disabled': '⚪', 'pending': '⏳'} %}
+      {% for key, value in s.items() %}
+      {{ icons.get(value, '❔') }} {{ names.get(key, key) }}: {{ value }}
+      {% else %}
+      Ei tietoa lähteistä.
+      {% endfor %}
+
+  - type: markdown
+    title: Viralliset NOTAM-ilmoitukset
+    content: >-
+      {% set notams = state_attr('sensor.fi_airspace_notams_count', 'notams') or [] %}
+      {% if notams | count > 0 %}
+      {% for n in notams %}
+      ### {{ n.id }}
+
+      ```
+      {{ n.text }}
+      ```
+      {% if n.schedule %}Aikataulu: {{ n.schedule }}{% endif %}
+
+      {% endfor %}
+      {% else %}
+      Ei NOTAM-tiedotteita hakusäteellä.
+      {% endif %}
+
+  - type: entities
+    title: Viralliset lähteet
+    entities:
+      - type: weblink
+        name: Fintraffic Sky (drone-kartta)
+        url: https://sky.fintraffic.fi/
+        icon: mdi:drone
+      - type: weblink
+        name: Droneinfo (Traficom)
+        url: https://droneinfo.fi/
+        icon: mdi:information-outline
+      - type: weblink
+        name: NOTAM-bulletiinit (ais.fi)
+        url: https://www.ais.fi/en/pre-flight-information-bulletins
+        icon: mdi:airplane

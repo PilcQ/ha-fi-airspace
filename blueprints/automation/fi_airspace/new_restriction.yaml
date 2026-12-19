@@ -1,0 +1,79 @@
+blueprint:
+  name: Ilmatila – uusi rajoitusalue lähellä / new airspace restriction nearby
+  description: >-
+    Lähettää puhelimeen ilmoituksen, kun seuratulle säteelle ilmestyy uusi NOTAMilla
+    aktivoitu tai perustettu kielto- tai rajoitusalue, myös ennen kuin se tulee voimaan.
+    Voit rajata sijainnit ja etäisyyden.
+
+
+    Sends a phone notification when a new prohibited or restricted area activated or set up
+    by a NOTAM appears within the radius, also before it comes into force.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/ha-fi-airspace/blob/main/blueprints/automation/fi_airspace/new_restriction.yaml
+  homeassistant:
+    min_version: "2024.12.0"
+  input:
+    locations:
+      name: Sijainnit / Locations
+      description: Tyhjä = kaikki sijainnit. / Empty = all locations.
+      default: []
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: fi_airspace
+    max_distance:
+      name: Enintään näin kaukana / Within this distance
+      default: 25
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.5
+          unit_of_measurement: km
+    notify_device:
+      name: Puhelin / Phone
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    title:
+      name: Otsikko / Title
+      default: "🚁 Uusi ilmatilarajoitus"
+      selector:
+        text: {}
+
+mode: queued
+max: 20
+max_exceeded: silent
+
+triggers:
+  - trigger: event
+    event_type: fi_airspace_new_restriction
+
+variables:
+  locations: !input locations
+  max_distance: !input max_distance
+  # The device's identifier is the config entry id, the same as in the event.
+  entry_ids: >-
+    {{ locations | map('device_attr', 'identifiers') | select | map('list') | map('first') | map('last') | list }}
+
+conditions:
+  - condition: template
+    value_template: "{{ not locations or trigger.event.data.entry_id in entry_ids }}"
+  - condition: template
+    value_template: "{{ trigger.event.data.dist_km | float(999) <= max_distance | float(0) }}"
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: !input title
+    message: >-
+      {{ trigger.event.data.name }} ({{ trigger.event.data.lower }}–{{ trigger.event.data.upper }}),
+      {{ trigger.event.data.dist_km }} km {{ trigger.event.data.location }}-sijainnista,
+      {{ 'voimassa nyt' if trigger.event.data.active else 'alkaa pian' }}.
+      {%- if trigger.event.data.notams %} NOTAM {{ trigger.event.data.notams | join(', ') }}.{% endif %}
+    data:
+      tag: "fi-airspace-{{ trigger.event.data.id }}"

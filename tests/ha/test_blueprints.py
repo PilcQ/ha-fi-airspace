@@ -1,0 +1,124 @@
+"""The blueprints load, notify when they should and stay quiet otherwise."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+
+from homeassistant.components.automation.config import AUTOMATION_BLUEPRINT_SCHEMA
+from homeassistant.components.blueprint.models import Blueprint
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.setup import async_setup_component
+from homeassistant.util.yaml import load_yaml_dict, substitute
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events, async_fire_time_changed
+
+from custom_components.fi_airspace.const import DOMAIN, EVENT_NEW_RESTRICTION
+
+ROOT = Path(__file__).parents[2]
+FOLDER = ROOT / "blueprints/automation/fi_airspace"
+FILES = sorted(FOLDER.glob("*.yaml"))
+
+RESTRICTED = "binary_sensor.fi_airspace_restricted_at_home"
+STATUS = "sensor.fi_airspace_status"
+ZONES = "sensor.fi_airspace_active_zones_count"
+NOTAMS = "sensor.fi_airspace_notams_count"
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+def test_blueprint_is_valid(path: Path) -> None:
+    blueprint = Blueprint(load_yaml_dict(path), expected_domain="automation", schema=AUTOMATION_BLUEPRINT_SCHEMA)
+    assert blueprint.metadata["author"] == "PilcQ"
+    assert blueprint.metadata["source_url"].endswith(str(path.relative_to(ROOT)))
+
+
+async def start(hass: HomeAssistant, name: str, **inputs: Any) -> list:
+    """Run the blueprint with the phone replaced by an event."""
+    raw = load_yaml_dict(FOLDER / name)
+    defaults = {k: v["default"] for k, v in raw.pop("blueprint")["input"].items() if "default" in v}
+    config = substitute(raw, {**defaults, "notify_device": "phone", **inputs})
+    notify = config["actions"][-1]
+    assert notify["device_id"] == "phone"
+    config["actions"][-1] = {
+        "event": "notified",
+        "event_data": {"title": notify["title"], "message": notify["message"], **notify["data"]},
+    }
+    assert await async_setup_component(hass, "automation", {"automation": config})
+    await hass.async_block_till_done()
+    return async_capture_events(hass, "notified")
+
+
+async def test_home_restriction(hass: HomeAssistant) -> None:
+    hass.states.async_set(RESTRICTED, "off")
+    hass.states.async_set(STATUS, "free")
+    events = await start(hass, "home_restriction.yaml", restricted_sensor=RESTRICTED, status_sensor=STATUS)
+    hass.states.async_set(STATUS, "restricted", {"reason": "EFR1916", "valid_until": None})
+    hass.states.async_set(RESTRICTED, "on")
+    await hass.async_block_till_done()
+    assert len(events) == 1
+    assert "EFR1916" in events[0].data["message"]
+
+
+@pytest.mark.parametrize("before", ["unavailable", "unknown"])
+async def test_home_restriction_quiet_after_unavailable(hass: HomeAssistant, before: str) -> None:
+    """A restart or a passing outage brings the old 'on' back from unavailable: no message."""
+    hass.states.async_set(RESTRICTED, before)
+    events = await start(hass, "home_restriction.yaml", restricted_sensor=RESTRICTED, status_sensor=STATUS)
+    hass.states.async_set(RESTRICTED, "on")
+    hass.states.async_set(RESTRICTED, "unavailable")
+    await hass.async_block_till_done()
+    assert events == []
+
+
+async def test_daily_briefing(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-12-21 05:59:00+00:00")
+    await hass.config.async_set_time_zone("UTC")
+    hass.states.async_set(STATUS, "caution", {"reason": "EFHK UAS C"})
+    hass.states.async_set(ZONES, "3")
+    hass.states.async_set(NOTAMS, "1")
+    events = await start(
+        hass, "daily_briefing.yaml", status_sensor=STATUS, zones_sensor=ZONES, notams_sensor=NOTAMS, time="06:00:00"
+    )
+    freezer.tick(timedelta(minutes=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert len(events) == 1
+    assert "3 aktiivista" in events[0].data["message"]
+    assert "huomio" in events[0].data["message"]
+
+
+@pytest.mark.parametrize(("zones", "status"), [("0", "free"), ("unavailable", "unavailable"), ("2", "unknown")])
+async def test_daily_briefing_quiet(hass: HomeAssistant, freezer, zones: str, status: str) -> None:
+    freezer.move_to("2026-12-21 05:59:00+00:00")
+    await hass.config.async_set_time_zone("UTC")
+    hass.states.async_set(STATUS, status)
+    hass.states.async_set(ZONES, zones)
+    events = await start(
+        hass, "daily_briefing.yaml", status_sensor=STATUS, zones_sensor=ZONES, notams_sensor=NOTAMS, time="06:00:00"
+    )
+    freezer.tick(timedelta(minutes=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert events == []
+
+
+async def test_new_restriction(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, title="Koti")
+    entry.add_to_hass(hass)
+    other = MockConfigEntry(domain=DOMAIN, title="Mökki")
+    other.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    device = registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)})
+    events = await start(hass, "new_restriction.yaml", locations=[device.id], max_distance=20)
+
+    base = {"id": "notam:A6890/26", "name": "EFR1916", "lower": "SFC", "upper": "600 ft AMSL", "active": False}
+    hass.bus.async_fire(EVENT_NEW_RESTRICTION, base | {"entry_id": entry.entry_id, "location": "Koti", "dist_km": 4.2})
+    # Too far, and another location.
+    hass.bus.async_fire(EVENT_NEW_RESTRICTION, base | {"entry_id": entry.entry_id, "location": "Koti", "dist_km": 40})
+    hass.bus.async_fire(EVENT_NEW_RESTRICTION, base | {"entry_id": other.entry_id, "location": "Mökki", "dist_km": 1})
+    await hass.async_block_till_done()
+    assert len(events) == 1
+    assert "EFR1916" in events[0].data["message"]
+    assert "alkaa pian" in events[0].data["message"]
