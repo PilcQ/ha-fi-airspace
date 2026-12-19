@@ -1,0 +1,64 @@
+# Data sources
+
+Checked on 19 December 2026. Every request goes through Home Assistant's shared aiohttp session with a 30 second timeout. Parsing runs in an executor thread, never in the event loop.
+
+## 1. Traficom – UAS geographical zones (UAS-ilmatilavyöhykkeet)
+
+| | |
+| --- | --- |
+| Adapter | `adapters/traficom_uas.py` |
+| Endpoint | `https://eservices.traficom.fi/Ilmatilasovellus/api/uas-reservations/json?lang=fi` |
+| Publisher's page | [UAS-ilmatilavyöhykkeet koneluettavassa muodossa](https://www.traficom.fi/fi/miehittamaton-ilmailu/uas-ilmatilavyohykkeet-koneluettavassa-muodossa) |
+| Format | EUROCAE ED-269 JSON (`title`, `description`, `features[]`), about 1.7 MB, served as an attachment `uas_reservations.json` |
+| Terms | Offered to external service providers and for loading into drones. No licence named; the data must not be used unlawfully or in ways that endanger privacy. Some zones' `exceptionPermit` texts contain operators' contact details, so the integration shows them only in the zone's own details and never logs them. |
+| Update cycle | With the AIRAC cycle. Polled every **6 hours**. |
+| Caching | The server sends **no ETag or Last-Modified**. The adapter still sends conditional headers in case they appear, and skips parsing when the SHA-256 of the body has not changed. |
+| `lang` | `fi`, `en` and `sv` return the same Finnish texts (checked 19.12.2026). |
+
+Schema seen on 19.12.2026 (746 features):
+
+| Field | Values |
+| --- | --- |
+| `identifier` | `EFHKUASA`, `FIN306`, … |
+| `type` | `COMMON` |
+| `restriction` | `REQ_AUTHORISATION` 591, `NO_RESTRICTION` 120, `PROHIBITED` 35 (`CONDITIONAL` is in ED-269 and handled too) |
+| `reason` | `SENSITIVE` 580, `AIR_TRAFFIC` 166 |
+| `applicability[]` | `permanent` (all `YES`), `startDateTime`, `endDateTime`, `schedule[]` of `day`, `startTime`, `endTime` |
+| `geometry[]` | always one item; `horizontalProjection` always `Polygon` (`Circle` and `MultiPolygon` from ED-269 are handled too); `lowerLimit`/`upperLimit` optional; `uomDimensions` `M` with `AGL` (632) or `FT` with `AMSL` (114) |
+| `extendedProperties.exceptionPermit` | free text: how to get permission (707 features) |
+
+Normalisation: `restriction` → `prohibited` / `authorisation` / `conditional`; heights to metres with their reference; a missing lower limit is the surface and a missing upper limit is unlimited; `endDateTime` is the end of validity; a schedule other than all day every day is opened into windows for the next 8 days.
+
+## 2. Fintraffic ANS (AIS Finland) – NOTAMs and the AIP
+
+| | |
+| --- | --- |
+| Adapter | `adapters/ais_notam.py`, parsing in `adapters/ais/` vendored from [jesmak/finnish_airspace](https://github.com/jesmak/finnish_airspace) (MIT) |
+| Bulletin | `https://www.ais.fi/bulletins/efinen.htm` – pre-flight information bulletin, Helsinki FIR (IFR), ISO-8859-1 HTML |
+| ENR 5.1 | `https://www.ais.fi/eaip/currently_effective/eAIP/EF-ENR%205.1-en-GB.html` – permanent P, R and D areas, UTF-8 HTML |
+| AIP SUP | `https://www.ais.fi/aipsup/Sup/S{year}/EF_SUP_{A_}{year}_{nnn}_en.pdf` – temporary areas, PDF (parsed with pure-Python `pypdf`) |
+| Terms | Fintraffic ANS owns the copyright. By AIP GEN 0.1 the aeronautical information products may be refined and used for research without a fee or agreement; only reselling them as such needs one. |
+| Update cycle | The bulletin is updated every 30 minutes and says when next. Polled every **15 minutes** by default (the spec's 10–15 min), with `If-None-Match`/`If-Modified-Since`. ENR 5.1 once a day, each supplement once. |
+| Caching | ETag and Last-Modified on the bulletin. A CDN node behind the others can serve an older page; the newer one already read is kept. ENR 5.1 and the supplements are stored on disk (Phase 2), so a day the AIP is down does not empty the map. |
+
+What becomes a zone: each set of areas one NOTAM activates (`ACT`) or establishes with its own shape (circle or corner points), while in force or starting within 24 hours, plus the ENR 5.1 areas in force without a NOTAM (H24 or a fixed schedule; those with a fixed schedule are treated as always in force, the safe side). P → prohibited, R → authorisation, D → information.
+
+State-border stretches (EFR100, EFD400) use the National Land Survey of Finland's border line, CC BY 4.0, bundled as `adapters/ais/border.json` (see `LICENSE-border`).
+
+## 3. AUP/UUP (Eurocontrol)
+
+Daily activations of reservable areas (TSA/TRA) are published through Eurocontrol NM B2B, which needs a contract and a certificate. Not used. The NOTAM bulletin carries the activations that matter on the ground.
+
+## Left out of the original spec
+
+| Source | Why |
+| --- | --- |
+| Droneinfo.fi | Its map is now Fintraffic's [sky.fintraffic.fi](https://sky.fintraffic.fi). The zones it shows are Traficom's file above. The site's own AJAX calls are not a public API. |
+| Aviamaps | Commercial service with no public API or terms for third-party use. |
+| Flyk | Commercial service with no public API or terms for third-party use. |
+| DJI GeoZones | Manufacturer data, often behind Finnish temporary restrictions; the spec rules it out too. |
+
+## Possible later sources
+
+- **Aircraft (ADS-B):** for the map in the example screenshot, an open feed such as adsb.lol (ODbL) or a local receiver (readsb/tar1090 `aircraft.json`).
+- **Obstacles:** ais.fi publishes daily obstacle CSV files.
