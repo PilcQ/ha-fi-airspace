@@ -50,6 +50,12 @@ async def start(hass: HomeAssistant, name: str, **inputs: Any) -> list:
     return async_capture_events(hass, "notified")
 
 
+async def stop(hass: HomeAssistant) -> None:
+    """Turn the automations off so the next day's time trigger does not linger."""
+    await hass.services.async_call("automation", "turn_off", {"entity_id": "all"}, blocking=True)
+    await hass.async_block_till_done()
+
+
 async def test_home_restriction(hass: HomeAssistant) -> None:
     hass.states.async_set(RESTRICTED, "off")
     hass.states.async_set(STATUS, "free")
@@ -70,6 +76,7 @@ async def test_home_restriction_quiet_after_unavailable(hass: HomeAssistant, bef
     hass.states.async_set(RESTRICTED, "unavailable")
     await hass.async_block_till_done()
     assert events == []
+    await stop(hass)
 
 
 async def test_daily_briefing(hass: HomeAssistant, freezer) -> None:
@@ -87,6 +94,7 @@ async def test_daily_briefing(hass: HomeAssistant, freezer) -> None:
     assert len(events) == 1
     assert "3 aktiivista" in events[0].data["message"]
     assert "huomio" in events[0].data["message"]
+    await stop(hass)
 
 
 @pytest.mark.parametrize(("zones", "status"), [("0", "free"), ("unavailable", "unavailable"), ("2", "unknown")])
@@ -102,6 +110,7 @@ async def test_daily_briefing_quiet(hass: HomeAssistant, freezer, zones: str, st
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert events == []
+    await stop(hass)
 
 
 async def test_new_restriction(hass: HomeAssistant) -> None:
