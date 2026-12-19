@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from homeassistant.components.automation.config import AUTOMATION_BLUEPRINT_SCHEMA
 from homeassistant.components.blueprint.models import Blueprint
@@ -32,6 +33,15 @@ def test_blueprint_is_valid(path: Path) -> None:
     blueprint = Blueprint(load_yaml_dict(path), expected_domain="automation", schema=AUTOMATION_BLUEPRINT_SCHEMA)
     assert blueprint.metadata["author"] == "PilcQ"
     assert blueprint.metadata["source_url"].endswith(str(path.relative_to(ROOT)))
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+def test_readme_has_import_badge(path: Path) -> None:
+    """Every blueprint has its My Home Assistant import button and a file link in the README."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    url = load_yaml_dict(path)["blueprint"]["source_url"]
+    assert f"blueprint_import/?blueprint_url={quote(url, safe='')}" in readme
+    assert f"]({path.relative_to(ROOT)})" in readme
 
 
 async def start(hass: HomeAssistant, name: str, **inputs: Any) -> list:

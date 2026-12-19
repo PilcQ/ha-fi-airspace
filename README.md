@@ -1,0 +1,191 @@
+# Suomen ilmatila – Finnish airspace for Home Assistant
+
+[![Validate](https://github.com/PilcQ/ha-fi-airspace/actions/workflows/validate.yml/badge.svg)](https://github.com/PilcQ/ha-fi-airspace/actions/workflows/validate.yml)
+[![Tests](https://github.com/PilcQ/ha-fi-airspace/actions/workflows/tests.yml/badge.svg)](https://github.com/PilcQ/ha-fi-airspace/actions/workflows/tests.yml)
+[![Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=ha-fi-airspace&category=integration)
+[![Release](https://img.shields.io/github/v/release/PilcQ/ha-fi-airspace)](https://github.com/PilcQ/ha-fi-airspace/releases)
+[![License](https://img.shields.io/github/license/PilcQ/ha-fi-airspace)](LICENSE)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.2%2B-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![Installations](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=installations&query=%24.fi_airspace.total&url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json)](https://analytics.home-assistant.io/)
+[![Last commit](https://img.shields.io/github/last-commit/PilcQ/ha-fi-airspace)](https://github.com/PilcQ/ha-fi-airspace/commits/main)
+[![Issues](https://img.shields.io/github/issues/PilcQ/ha-fi-airspace)](https://github.com/PilcQ/ha-fi-airspace/issues)
+[![Stars](https://img.shields.io/github/stars/PilcQ/ha-fi-airspace?style=flat)](https://github.com/PilcQ/ha-fi-airspace/stargazers)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/pilcq)
+
+Can I fly my drone here today? Follow the drone zones, prohibited, restricted and danger areas and NOTAM restrictions around your home or cottage in Finland. The integration combines Traficom's UAS geographical zones with the NOTAMs and the AIP that Fintraffic ANS publishes at ais.fi, and tells you whether the airspace at your place is **free**, needs **caution** or is **restricted**, with a map card of the areas near you. No API key needed.
+
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-fi-airspace/main/images/card.png" alt="Map card with drone zones and restricted areas around home" width="480"></p>
+
+> 🇫🇮 **Suomeksi:** Voiko tänään lennättää? Integraatio seuraa kotisi tai mökkisi ympärillä olevia UAS-ilmatilavyöhykkeitä, kielto-, rajoitus- ja vaara-alueita sekä NOTAM-rajoituksia. Tiedot tulevat Traficomin UAS-vyöhykkeistä ja Fintraffic ANS:n (ais.fi) NOTAMeista ja AIP:stä. Tila on **vapaa**, **huomio** tai **rajoitettu**, ja mukana tulee karttakortti lähialueen alueista. API-avainta ei tarvita. Käyttöliittymä on suomeksi ja englanniksi, kortti myös ruotsiksi.
+
+> ⚠️ **For guidance only.** This is not an official flight planning service. Always check the [Fintraffic Sky](https://sky.fintraffic.fi/) map and Traficom's [where flying is prohibited](https://traficom.fi/en/unmanned-aviation/where-flying-prohibited) before you fly.
+
+## Features
+
+- **Airspace status** at your place: free, caution or restricted, with the reason and how long it lasts.
+- **Restricted at home** binary sensor, on when a prohibited or restricted area covers your location in the height band you follow.
+- **Active zones** and **NOTAMs** near you, with the details as attributes.
+- **Nearest restriction** and its distance.
+- **`fi_airspace_new_restriction` event** when a NOTAM sets up a new prohibited or restricted area near you, such as a restriction for a rescue operation.
+- **Height bands:** drone (0–120 m above ground), low airspace (0–500 m) or all heights. Areas that start above your band do not change the status.
+- **Several locations**, for example *Koti* and *Mökki*, each with its own radius, area types and sensors. The sources are fetched once for all of them.
+- **Dashboard cards included:** a map card with the areas, a list by distance and the NOTAM text, and a compact status card. They install and register themselves with the integration.
+- **Three blueprints** for notifications, and two ready dashboards.
+- **Languages:** Finnish and English (the cards also Swedish).
+
+## Installation
+
+### Marketplace (recommended)
+
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=ha-fi-airspace&category=integration)
+
+1. Click the button above, or open **Settings → Marketplace**, choose **⋮ → Custom repositories** and add `https://github.com/PilcQ/ha-fi-airspace` as an **Integration**.
+2. Download **Suomen ilmatila** and restart Home Assistant.
+3. Add the integration (see [Configuration](#configuration)).
+
+### Manual
+
+1. Download `fi_airspace.zip` from the [latest release](https://github.com/PilcQ/ha-fi-airspace/releases/latest).
+2. Unpack it into `config/custom_components/fi_airspace/`.
+3. Restart Home Assistant.
+
+## Configuration
+
+[![Open your Home Assistant instance and start setting up the integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=fi_airspace)
+
+Go to **Settings → Devices & services → Add integration** and search for **Suomen ilmatila**.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| Name | Name of the location, such as *Koti* or *Mökki*. Shown in the device name. | Home Assistant's location name |
+| Location and radius | The point to look around and a radius of 1–100 km. | Home Assistant's home, 15 km |
+| Areas to follow | Prohibited (P), restricted (R), danger (D), drone zones (UAS) and new temporary NOTAM areas. | All |
+| Height band | Drone 0–120 m, low airspace 0–500 m or all heights. Heights above sea level use Home Assistant's elevation setting. | Drone |
+| Data sources | Fintraffic ANS (NOTAMs and AIP) and Traficom (UAS zones). Nothing is fetched from a source turned off. | Both |
+
+Change the settings later in **Configure**, or move the location with **Reconfigure**. Entity ids and history are kept. Add another location by adding the integration again.
+
+## Entities
+
+Entity ids of the first location are `…fi_airspace_<key>`, those of other locations `…fi_airspace_<name>_<key>`.
+
+| Entity | State | Attributes |
+| --- | --- | --- |
+| `sensor.fi_airspace_status` | `free`, `caution` or `restricted` | `reason`, `valid_until`, `color_code` |
+| `binary_sensor.fi_airspace_restricted_at_home` | on when restricted at your place | `active_restrictions` |
+| `sensor.fi_airspace_active_zones_count` | number of areas in force within the radius | `zones` (name, type, heights, distance, validity, message) |
+| `sensor.fi_airspace_notams_count` | number of NOTAMs near you | `notams` (id, text, validity) |
+| `sensor.fi_airspace_nearest_restriction` | name of the nearest restricting area | `distance_km`, `zone_type`, `lower`, `upper`, `until` |
+| `sensor.fi_airspace_nearest_restriction_distance` | distance in km | |
+| `sensor.fi_airspace_geojson` | time of the map data | `geojson`, for the map card |
+| `sensor.fi_airspace_last_updated` | time of the last update | `adapters_status` per source |
+
+The large attributes are left out of the recorder, so they do not grow your database.
+
+## Dashboard cards
+
+The cards come with the integration. Add them with **Add card** and search for *Suomen ilmatila*, or as a manual card:
+
+```yaml
+type: custom:fi-airspace-card
+```
+
+```yaml
+type: custom:fi-airspace-status-card
+```
+
+Map card options (all optional; the visual editor has them too):
+
+| Option | Default | |
+| --- | --- | --- |
+| `device_id` | first location | the location to show |
+| `title` | location name | |
+| `show_map`, `show_list`, `legend` | `true` | |
+| `list_count` | `20` | areas in the list |
+| `map_aspect_ratio` | `16:9` | |
+| `map_zoom` | fits the radius | |
+| `map_theme` | `auto` | `auto`, `light` or `dark` |
+| `tile_url` | OpenStreetMap | your own tile server |
+
+Two ready dashboards are in [`dashboards/`](dashboards): [`overview.yaml`](dashboards/overview.yaml) (status, a banner by state, map) and [`details.yaml`](dashboards/details.yaml) (all sensors, NOTAM texts and links to the official services). Paste one into a manual card or into **Edit dashboard → ⋮ → Raw configuration editor**.
+
+## Automations
+
+Each automation is a blueprint. Import one with its button, then create an automation from it in **Settings → Automations & scenes → Blueprints**.
+
+### Restricted at home
+
+A notification when a prohibited or restricted area starts covering your location, with the reason and how long it lasts. It stays quiet when Home Assistant starts and on unavailable values.
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-fi-airspace%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffi_airspace%2Fhome_restriction.yaml) · [home_restriction.yaml](blueprints/automation/fi_airspace/home_restriction.yaml)
+
+### Daily briefing
+
+A message at the time you choose with the status, the number of areas and NOTAMs. You can skip it on days with no areas.
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-fi-airspace%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffi_airspace%2Fdaily_briefing.yaml) · [daily_briefing.yaml](blueprints/automation/fi_airspace/daily_briefing.yaml)
+
+### New restriction nearby
+
+A notification from the `fi_airspace_new_restriction` event when a NOTAM sets up a new restricted area within a distance you choose.
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-fi-airspace%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffi_airspace%2Fnew_restriction.yaml) · [new_restriction.yaml](blueprints/automation/fi_airspace/new_restriction.yaml)
+
+### Plain YAML
+
+The same three automations as editable YAML are in [`automations/airspace_alerts.yaml`](automations/airspace_alerts.yaml). For example:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: fi_airspace_new_restriction
+conditions:
+  - condition: template
+    value_template: "{{ trigger.event.data.dist_km | float(99) <= 20 }}"
+actions:
+  - action: notify.notify
+    data:
+      title: "Uusi ilmatilarajoitus: {{ trigger.event.data.name }}"
+      message: >-
+        {{ trigger.event.data.location }}: {{ trigger.event.data.dist_km }} km,
+        {{ trigger.event.data.lower }}–{{ trigger.event.data.upper }}.
+```
+
+## Data sources
+
+| Source | What | Updated | Polled |
+| --- | --- | --- | --- |
+| [Traficom](https://www.traficom.fi/fi/liikenne/ilmailu/miehittamaton-ilmailu) | UAS geographical zones (ED-269) | when Traficom changes them | every 6 hours |
+| [Fintraffic ANS, ais.fi](https://www.ais.fi/) | NOTAM bulletin | continuously | every 15 minutes, only when it changed |
+| Fintraffic ANS, eAIP | ENR 5.1 areas and AIP supplements | AIRAC cycle | daily |
+
+Details of the endpoints are in [docs/sources.md](docs/sources.md). The NOTAM and AIP parsing is based on [jesmak/finnish_airspace](https://github.com/jesmak/finnish_airspace) (MIT), see [NOTICE](NOTICE).
+
+## Troubleshooting
+
+- **Status is unknown or the sensors are unavailable.** A source could not be reached. `sensor.fi_airspace_last_updated` shows each source in `adapters_status` (`ok`, `stale`, `error`). The last good data is used while a source is down.
+- **An area is shown but the status stays free.** The area starts above your height band, or it is not in force right now. Choose *Low airspace* or *All heights* in **Configure** if you need them.
+- **Heights look wrong.** Heights above sea level are compared with Home Assistant's elevation (**Settings → System → General**).
+- **The card is not found.** Clear the browser cache or reload the page after updating.
+
+When you [report a problem](https://github.com/PilcQ/ha-fi-airspace/issues), attach the diagnostics file: **Settings → Devices & services → Suomen ilmatila → ⋮ → Download diagnostics**. Your location is removed from it.
+
+## Removal
+
+1. Remove the cards from your dashboards, and automations made from the blueprints.
+2. Go to **Settings → Devices & services → Suomen ilmatila** and choose **Delete** from the menu (⋮) of each location.
+3. Remove the integration in the Marketplace, or delete `config/custom_components/fi_airspace` if you installed it manually.
+4. Restart Home Assistant.
+
+## Contributing
+
+Issues and pull requests are welcome. Run the tests with `pip install -r requirements_test.txt && pytest`.
+
+## Support
+
+If this integration helps you fly safely, you can support its development:
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/pilcq)
+
+- Questions and bugs: [GitHub issues](https://github.com/PilcQ/ha-fi-airspace/issues)
+- Data: Traficom (UAS geographical zones) and Fintraffic ANS (ais.fi NOTAMs and eAIP). Card map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. This integration is not affiliated with Traficom or Fintraffic.
