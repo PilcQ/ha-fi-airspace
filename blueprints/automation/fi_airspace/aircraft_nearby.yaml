@@ -1,0 +1,136 @@
+blueprint:
+  name: Ilmatila – helikopteri tai matalalla lentävä kone lähellä / aircraft nearby
+  description: >-
+    Lähettää puhelimeen ilmoituksen, kun seuratulle alueelle tulee uusi kone, joka on
+    valitun tyyppinen (esimerkiksi helikopteri) ja lentää lähellä ja matalalla. Hätäkoodia
+    lähettävästä koneesta voi saada ilmoituksen aina. Tiedot tulevat adsb.fi:stä tai omasta
+    vastaanottimesta, ja sama kone ilmoitetaan enintään kerran puolessa tunnissa.
+
+
+    Sends a phone notification when a new aircraft of the chosen kind (for example a
+    helicopter) comes close and low over the location. Optionally always notifies about an
+    aircraft squawking an emergency. The same aircraft is reported at most once in 30 minutes.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/ha-fi-airspace/blob/main/blueprints/automation/fi_airspace/aircraft_nearby.yaml
+  homeassistant:
+    min_version: "2024.12.0"
+  input:
+    locations:
+      name: Sijainnit / Locations
+      description: Tyhjä = kaikki sijainnit. / Empty = all locations.
+      default: []
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: fi_airspace
+    kinds:
+      name: Konetyypit / Kinds of aircraft
+      description: Tyhjä = kaikki. / Empty = all kinds.
+      default:
+        - helicopter
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Helikopteri / Helicopter
+              value: helicopter
+            - label: Lentokone / Aeroplane
+              value: plane
+            - label: Purjelentokone / Glider
+              value: glider
+            - label: Ultrakevyt / Ultralight
+              value: ultralight
+            - label: Kuumailmapallo / Balloon
+              value: balloon
+            - label: Lennokki / Drone
+              value: drone
+            - label: Muu / Other
+              value: other
+    max_distance:
+      name: Enintään näin kaukana / Within this distance
+      default: 3
+      selector:
+        number:
+          min: 0.5
+          max: 50
+          step: 0.5
+          unit_of_measurement: km
+    max_altitude:
+      name: Enintään näin korkealla / At most this high
+      description: >-
+        Barometrinen korkeus merenpinnasta. Kone, jonka korkeutta ei tiedetä, ei laukaise ilmoitusta.
+        / Barometric altitude above sea level. An aircraft with no altitude does not trigger.
+      default: 1000
+      selector:
+        number:
+          min: 100
+          max: 13000
+          step: 100
+          unit_of_measurement: m
+    always_emergency:
+      name: Aina hätätilanteessa / Always on an emergency
+      description: >-
+        Ilmoita hätäkoodia (7500, 7600, 7700) lähettävästä koneesta tyypistä, etäisyydestä ja korkeudesta riippumatta.
+        / Notify about an aircraft squawking an emergency whatever its kind, distance and altitude.
+      default: true
+      selector:
+        boolean: {}
+    notify_device:
+      name: Puhelin / Phone
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    title:
+      name: Otsikko / Title
+      default: "🚁 Kone lähellä"
+      selector:
+        text: {}
+
+mode: queued
+max: 20
+max_exceeded: silent
+
+triggers:
+  - trigger: event
+    event_type: fi_airspace_aircraft_nearby
+
+variables:
+  locations: !input locations
+  kinds: !input kinds
+  max_distance: !input max_distance
+  max_altitude: !input max_altitude
+  always_emergency: !input always_emergency
+  # The device's identifier is the config entry id, the same as in the event.
+  entry_ids: >-
+    {{ locations | map('device_attr', 'identifiers') | select | map('list') | map('first') | map('last') | list }}
+  ac: "{{ trigger.event.data }}"
+  emergency: "{{ always_emergency and (ac.emergency | default(false)) | bool }}"
+  matches: >-
+    {{ (not kinds or ac.kind in kinds)
+       and ac.distance_km | float(999) <= max_distance | float(0)
+       and ac.altitude_m is number and ac.altitude_m <= max_altitude | float(0) }}
+  label: "{{ ac.callsign or ac.registration or (ac.hex | upper) }}"
+
+conditions:
+  - condition: template
+    value_template: "{{ not locations or ac.entry_id in entry_ids }}"
+  - condition: template
+    value_template: "{{ matches or emergency }}"
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: !input title
+    message: >-
+      {%- if emergency %}HÄTÄ {{ ac.squawk }}: {% endif -%}
+      {{ label }}{% if ac.description or ac.type %} ({{ ac.description or ac.type }}){% endif %}
+      {%- if ac.altitude_m is number %}, {{ ac.altitude_m | round(-1) | int }} m{% endif %},
+      {{ ac.distance_km | round(1) }} km {{ ac.location }}-sijainnista
+      {%- if ac.route %}, reitti {{ ac.route.codes }}{% endif %}.
+    data:
+      tag: "fi-airspace-aircraft-{{ ac.hex }}"
+      url: "https://globe.adsb.fi/?icao={{ ac.hex }}"

@@ -12,11 +12,11 @@
 [![Stars](https://img.shields.io/github/stars/PilcQ/ha-fi-airspace?style=flat)](https://github.com/PilcQ/ha-fi-airspace/stargazers)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/pilcq)
 
-Can I fly my drone here today? Follow the drone zones, prohibited, restricted and danger areas and NOTAM restrictions around your home or cottage in Finland. The integration combines Traficom's UAS geographical zones with the NOTAMs and the AIP that Fintraffic ANS publishes at ais.fi, and tells you whether the airspace at your place is **free**, needs **caution** or is **restricted**, with a map card of the areas near you. No API key needed.
+Can I fly my drone here today? Follow the drone zones, prohibited, restricted and danger areas and NOTAM restrictions around your home or cottage in Finland. The integration combines Traficom's UAS geographical zones with the NOTAMs and the AIP that Fintraffic ANS publishes at ais.fi, and tells you whether the airspace at your place is **free**, needs **caution** or is **restricted**, with a map card of the areas near you. Aircraft and helicopters flying nearby are on the map too, coloured by altitude, with their recent track and planned route. No API key needed.
 
-<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-fi-airspace/main/images/card.png" alt="Map card with drone zones and restricted areas around home" width="480"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-fi-airspace/main/images/card.png" alt="Map card with drone zones, restricted areas and nearby aircraft coloured by altitude" width="480"></p>
 
-> 🇫🇮 **Suomeksi:** Voiko tänään lennättää? Integraatio seuraa kotisi tai mökkisi ympärillä olevia UAS-ilmatilavyöhykkeitä, kielto-, rajoitus- ja vaara-alueita sekä NOTAM-rajoituksia. Tiedot tulevat Traficomin UAS-vyöhykkeistä ja Fintraffic ANS:n (ais.fi) NOTAMeista ja AIP:stä. Tila on **vapaa**, **huomio** tai **rajoitettu**, ja mukana tulee karttakortti lähialueen alueista. API-avainta ei tarvita. Käyttöliittymä on suomeksi ja englanniksi, kortti myös ruotsiksi.
+> 🇫🇮 **Suomeksi:** Voiko tänään lennättää? Integraatio seuraa kotisi tai mökkisi ympärillä olevia UAS-ilmatilavyöhykkeitä, kielto-, rajoitus- ja vaara-alueita sekä NOTAM-rajoituksia. Tiedot tulevat Traficomin UAS-vyöhykkeistä ja Fintraffic ANS:n (ais.fi) NOTAMeista ja AIP:stä. Tila on **vapaa**, **huomio** tai **rajoitettu**, ja mukana tulee karttakortti lähialueen alueista. Kartalla näkyvät myös lähellä lentävät lentokoneet ja helikopterit korkeuden mukaan väritettyinä, kuljettu reitti ja suunniteltu lentoreitti (adsb.fi tai oma ADS-B-vastaanotin). API-avainta ei tarvita. Käyttöliittymä on suomeksi ja englanniksi, kortti myös ruotsiksi.
 
 > ⚠️ **For guidance only.** This is not an official flight planning service. Always check the [Fintraffic Sky](https://sky.fintraffic.fi/) map and Traficom's [where flying is prohibited](https://traficom.fi/en/unmanned-aviation/where-flying-prohibited) before you fly.
 
@@ -27,10 +27,13 @@ Can I fly my drone here today? Follow the drone zones, prohibited, restricted an
 - **Active zones** and **NOTAMs** near you, with the details as attributes.
 - **Nearest restriction** and its distance.
 - **`fi_airspace_new_restriction` event** when a NOTAM sets up a new prohibited or restricted area near you, such as a restriction for a rescue operation.
+- **Aircraft and helicopters nearby** from the open [adsb.fi](https://adsb.fi) network or your own ADS-B receiver: how many there are, the nearest one, and each one's type, registration, altitude, speed and distance.
+- **Flight tracks and routes:** the last 15 minutes of each aircraft's track, coloured by altitude, and the planned departure and destination airport where public route data knows the flight.
+- **`fi_airspace_aircraft_nearby` event** when a new aircraft enters the radius, for helicopter and low-flight notifications.
 - **Height bands:** drone (0–120 m above ground), low airspace (0–500 m) or all heights. Areas that start above your band do not change the status.
 - **Several locations**, for example *Koti* and *Mökki*, each with its own radius, area types and sensors. The sources are fetched once for all of them.
-- **Dashboard cards included:** a map card with the areas, a list by distance and the NOTAM text, and a compact status card. They install and register themselves with the integration.
-- **Three blueprints** for notifications, and two ready dashboards.
+- **Dashboard cards included:** a map card with the areas and aircraft, a list by distance with the NOTAM text and each aircraft's details, and a compact status card. They install and register themselves with the integration.
+- **Four blueprints** for notifications, and two ready dashboards.
 - **Languages:** Finnish and English (the cards also Swedish).
 
 ## Installation
@@ -62,6 +65,8 @@ Go to **Settings → Devices & services → Add integration** and search for **S
 | Areas to follow | Prohibited (P), restricted (R), danger (D), drone zones (UAS) and new temporary NOTAM areas. | All |
 | Height band | Drone 0–120 m, low airspace 0–500 m or all heights. Heights above sea level use Home Assistant's elevation setting. | Drone |
 | Data sources | Fintraffic ANS (NOTAMs and AIP) and Traficom (UAS zones). Nothing is fetched from a source turned off. | Both |
+| Aircraft and helicopters | adsb.fi (open network, every 15 s), your own receiver (every 5 s) or off. Aircraft within the radius are shown. | adsb.fi |
+| Your receiver's address | Only for your own receiver: the address of its `aircraft.json` (readsb, dump1090-fa, tar1090), such as `http://192.168.1.20:8080/data/aircraft.json`. | |
 
 Change the settings later in **Configure**, or move the location with **Reconfigure**. Entity ids and history are kept. Add another location by adding the integration again.
 
@@ -79,6 +84,10 @@ Entity ids of the first location are `…fi_airspace_<key>`, those of other loca
 | `sensor.fi_airspace_nearest_restriction_distance` | distance in km | |
 | `sensor.fi_airspace_geojson` | time of the map data | `geojson`, for the map card |
 | `sensor.fi_airspace_last_updated` | time of the last update | `adapters_status` per source |
+| `sensor.fi_airspace_aircraft_count` | aircraft within the radius (not on the ground) | `helicopters`, `aircraft` (the 40 nearest with type, altitude, speed, route and track) |
+| `sensor.fi_airspace_nearest_aircraft` | callsign or registration of the nearest aircraft | `kind`, `type`, `registration`, `altitude_m`, `speed_kmh`, `distance_km`, `route` |
+
+The aircraft sensors are there when aircraft are turned on. When adsb.fi or your receiver cannot be reached, only they become unavailable.
 
 The large attributes are left out of the recorder, so they do not grow your database.
 
@@ -106,6 +115,10 @@ Map card options (all optional; the visual editor has them too):
 | `map_zoom` | fits the radius | |
 | `map_theme` | `auto` | `auto`, `light` or `dark` |
 | `tile_url` | OpenStreetMap | your own tile server |
+| `show_aircraft`, `show_trails` | `true` | aircraft on the map and in the list, and their tracks |
+| `aircraft_count` | `10` | aircraft in the list |
+
+On the map each aircraft points the way it flies and is coloured by altitude: red and orange low, green around 2 km, blue and violet at cruising level. Tap one to see its details and the planned route, drawn as a dashed line to the destination.
 
 Two ready dashboards are in [`dashboards/`](dashboards): [`overview.yaml`](dashboards/overview.yaml) (status, a banner by state, map) and [`details.yaml`](dashboards/details.yaml) (all sensors, NOTAM texts and links to the official services). Paste one into a manual card or into **Edit dashboard → ⋮ → Raw configuration editor**.
 
@@ -131,9 +144,15 @@ A notification from the `fi_airspace_new_restriction` event when a NOTAM sets up
 
 [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-fi-airspace%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffi_airspace%2Fnew_restriction.yaml) · [new_restriction.yaml](blueprints/automation/fi_airspace/new_restriction.yaml)
 
+### Helicopter or low aircraft nearby
+
+A notification from the `fi_airspace_aircraft_nearby` event when a new aircraft of the kinds you choose (helicopters by default) comes within a distance and below an altitude you set. It can always tell you about an aircraft squawking an emergency. The notification opens the aircraft on adsb.fi.
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-fi-airspace%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffi_airspace%2Faircraft_nearby.yaml) · [aircraft_nearby.yaml](blueprints/automation/fi_airspace/aircraft_nearby.yaml)
+
 ### Plain YAML
 
-The same three automations as editable YAML are in [`automations/airspace_alerts.yaml`](automations/airspace_alerts.yaml). For example:
+The same four automations as editable YAML are in [`automations/airspace_alerts.yaml`](automations/airspace_alerts.yaml). For example:
 
 ```yaml
 triggers:
@@ -158,6 +177,11 @@ actions:
 | [Traficom](https://www.traficom.fi/fi/liikenne/ilmailu/miehittamaton-ilmailu) | UAS geographical zones (ED-269) | when Traficom changes them | every 6 hours |
 | [Fintraffic ANS, ais.fi](https://www.ais.fi/) | NOTAM bulletin | continuously | every 15 minutes, only when it changed |
 | Fintraffic ANS, eAIP | ENR 5.1 areas and AIP supplements | AIRAC cycle | daily |
+| [adsb.fi](https://adsb.fi) open data API | aircraft positions from a community ADS-B network | continuously | every 15 seconds, one request per location |
+| Your own ADS-B receiver | `aircraft.json` of readsb, dump1090-fa or tar1090 | every second | every 5 seconds |
+| [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) | flight routes and airports (CC0) | community maintained | when a new callsign appears, cached for a day |
+
+Aircraft data: [adsb.fi](https://adsb.fi). Its open data is free for personal, non-commercial use only. The routes are what airlines have flown under a callsign before, so a route that does not fit the aircraft's position is not shown.
 
 Details of the endpoints are in [docs/sources.md](docs/sources.md). The NOTAM and AIP parsing is based on [jesmak/finnish_airspace](https://github.com/jesmak/finnish_airspace) (MIT), see [NOTICE](NOTICE).
 
@@ -166,6 +190,8 @@ Details of the endpoints are in [docs/sources.md](docs/sources.md). The NOTAM an
 - **Status is unknown or the sensors are unavailable.** A source could not be reached. `sensor.fi_airspace_last_updated` shows each source in `adapters_status` (`ok`, `stale`, `error`). The last good data is used while a source is down.
 - **An area is shown but the status stays free.** The area starts above your height band, or it is not in force right now. Choose *Low airspace* or *All heights* in **Configure** if you need them.
 - **Heights look wrong.** Heights above sea level are compared with Home Assistant's elevation (**Settings → System → General**).
+- **No aircraft are shown.** `sensor.fi_airspace_aircraft_count` is unavailable when adsb.fi or your receiver cannot be reached. Aircraft on the ground and positions older than a minute are left out. With your own receiver, open the `aircraft.json` address in a browser on the same network to check it.
+- **An aircraft has no route.** Not every callsign is in the public route data, and private and military flights usually are not.
 - **The card is not found.** Clear the browser cache or reload the page after updating.
 
 When you [report a problem](https://github.com/PilcQ/ha-fi-airspace/issues), attach the diagnostics file: **Settings → Devices & services → Suomen ilmatila → ⋮ → Download diagnostics**. Your location is removed from it.

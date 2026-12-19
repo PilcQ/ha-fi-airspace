@@ -407,5 +407,5 @@ def aircraft_attributes(a: Aircraft) -> dict[str, Any]:
         "distance_km": a.distance_km,
         "bearing": a.bearing,
         "route": a.route.as_dict() if a.route else None,
-        "trail": [[lat, lon, round(alt) if alt is not None else None] for lat, lon, alt in a.trail],
+        "trail": [[round(lat, 5), round(lon, 5), round(alt) if alt is not None else None] for lat, lon, alt in a.trail],
     }

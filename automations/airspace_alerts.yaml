@@ -63,3 +63,27 @@
           {{ trigger.event.data.name }} ({{ trigger.event.data.lower }}–{{ trigger.event.data.upper }}),
           {{ trigger.event.data.dist_km }} km päässä,
           {{ 'voimassa nyt' if trigger.event.data.active else 'alkaa pian' }}.
+
+- id: fi_airspace_helicopter_nearby
+  alias: "Ilmatila: helikopteri matalalla alle 3 km päässä"
+  description: Ilmoitus, kun helikopteri lentää lähellä alle 1 000 metrin korkeudella.
+  mode: queued
+  triggers:
+    - trigger: event
+      event_type: fi_airspace_aircraft_nearby
+  conditions:
+    - condition: template
+      value_template: >-
+        {{ trigger.event.data.kind == 'helicopter'
+           and trigger.event.data.distance_km | float(999) <= 3
+           and trigger.event.data.altitude_m is number and trigger.event.data.altitude_m <= 1000 }}
+  actions:
+    - action: notify.mobile_app_puhelin
+      data:
+        title: "🚁 Helikopteri lähellä"
+        message: >-
+          {{ trigger.event.data.callsign or trigger.event.data.registration or trigger.event.data.hex }}
+          ({{ trigger.event.data.description or trigger.event.data.type }}),
+          {{ trigger.event.data.altitude_m | round(-1) | int }} m, {{ trigger.event.data.distance_km | round(1) }} km päässä.
+        data:
+          url: "https://globe.adsb.fi/?icao={{ trigger.event.data.hex }}"

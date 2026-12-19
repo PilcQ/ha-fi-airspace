@@ -16,7 +16,7 @@ from homeassistant.util.yaml import load_yaml_dict, substitute
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
-from custom_components.fi_airspace.const import DOMAIN, EVENT_NEW_RESTRICTION
+from custom_components.fi_airspace.const import DOMAIN, EVENT_AIRCRAFT_NEARBY, EVENT_NEW_RESTRICTION
 
 ROOT = Path(__file__).parents[2]
 FOLDER = ROOT / "blueprints/automation/fi_airspace"
@@ -141,3 +141,94 @@ async def test_new_restriction(hass: HomeAssistant) -> None:
     assert len(events) == 1
     assert "EFR1916" in events[0].data["message"]
     assert "alkaa pian" in events[0].data["message"]
+
+
+HELI = {
+    "hex": "4601d3",
+    "callsign": "FHM10",
+    "registration": "OH-HVJ",
+    "type": "EC45",
+    "description": "AIRBUS HELICOPTERS H-145",
+    "kind": "helicopter",
+    "altitude_m": 366,
+    "distance_km": 2.43,
+    "squawk": "7000",
+    "emergency": False,
+    "route": None,
+}
+
+
+async def aircraft_setup(hass: HomeAssistant, **inputs: Any):
+    entry = MockConfigEntry(domain=DOMAIN, title="Koti")
+    entry.add_to_hass(hass)
+    other = MockConfigEntry(domain=DOMAIN, title="Mökki")
+    other.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}
+    )
+    events = await start(hass, "aircraft_nearby.yaml", locations=[device.id], **inputs)
+    return entry, other, events
+
+
+async def test_aircraft_nearby_helicopter(hass: HomeAssistant) -> None:
+    entry, _other, events = await aircraft_setup(hass)
+    hass.bus.async_fire(EVENT_AIRCRAFT_NEARBY, HELI | {"entry_id": entry.entry_id, "location": "Koti"})
+    await hass.async_block_till_done()
+    assert len(events) == 1
+    msg = events[0].data["message"]
+    assert "FHM10 (AIRBUS HELICOPTERS H-145), 370 m" in msg
+    assert "2.4 km Koti-sijainnista" in msg
+    assert events[0].data["tag"] == "fi-airspace-aircraft-4601d3"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"kind": "plane"},
+        {"distance_km": 8.0},
+        {"altitude_m": 3000},
+        {"altitude_m": None},
+    ],
+    ids=["airliner", "too_far", "too_high", "no_altitude"],
+)
+async def test_aircraft_nearby_quiet(hass: HomeAssistant, change: dict[str, Any]) -> None:
+    entry, other, events = await aircraft_setup(hass)
+    hass.bus.async_fire(EVENT_AIRCRAFT_NEARBY, HELI | change | {"entry_id": entry.entry_id, "location": "Koti"})
+    # Another location is not followed.
+    hass.bus.async_fire(EVENT_AIRCRAFT_NEARBY, HELI | {"entry_id": other.entry_id, "location": "Mökki"})
+    await hass.async_block_till_done()
+    assert events == []
+
+
+async def test_aircraft_nearby_emergency_and_route(hass: HomeAssistant) -> None:
+    entry, _other, events = await aircraft_setup(hass, kinds=[])
+    route = {"codes": "EFHK–ESSA", "airports": []}
+    data = HELI | {"entry_id": entry.entry_id, "location": "Koti", "kind": "plane", "callsign": "FIN803"}
+    hass.bus.async_fire(EVENT_AIRCRAFT_NEARBY, data | {"hex": "461f2a", "route": route})
+    # An emergency far and high still notifies.
+    hass.bus.async_fire(
+        EVENT_AIRCRAFT_NEARBY,
+        data
+        | {
+            "hex": "461f2b",
+            "callsign": "FIN9",
+            "squawk": "7700",
+            "emergency": True,
+            "distance_km": 30,
+            "altitude_m": 9000,
+        },
+    )
+    await hass.async_block_till_done()
+    assert len(events) == 2
+    assert "reitti EFHK–ESSA" in events[0].data["message"]
+    assert events[1].data["message"].startswith("HÄTÄ 7700: FIN9")
+
+
+async def test_aircraft_nearby_emergency_off(hass: HomeAssistant) -> None:
+    entry, _other, events = await aircraft_setup(hass, always_emergency=False)
+    hass.bus.async_fire(
+        EVENT_AIRCRAFT_NEARBY,
+        HELI | {"entry_id": entry.entry_id, "location": "Koti", "emergency": True, "squawk": "7700", "distance_km": 30},
+    )
+    await hass.async_block_till_done()
+    assert events == []

@@ -2,11 +2,11 @@
  * Suomen ilmatila – dashboard cards for the fi_airspace integration:
  * https://github.com/PilcQ/ha-fi-airspace
  *
- * - custom:fi-airspace-card         map of the zones, a list by distance and each zone's details
+ * - custom:fi-airspace-card         map of the zones and nearby aircraft, a list by distance and each one's details
  * - custom:fi-airspace-status-card  a compact tile: free / caution / restricted and the nearest restriction
  */
 
-const CARD_VERSION = "0.1.0";
+const CARD_VERSION = "0.2.0";
 const DOMAIN = "fi_airspace";
 
 export const COLORS = {
@@ -39,6 +39,15 @@ const STRINGS = {
     disclaimer: "For guidance only. Check Fintraffic and Traficom before flying.",
     link_ais: "NOTAM bulletin on ais.fi", link_uas: "Fintraffic Sky map",
     zoom_in: "Zoom in", zoom_out: "Zoom out", recenter: "Back to the area",
+    aircraft: "Aircraft nearby", aircraft_none: "No aircraft within the radius right now.",
+    aircraft_off: "Aircraft data is not available right now.",
+    ac_plane: "Aeroplane", ac_helicopter: "Helicopter", ac_glider: "Glider", ac_balloon: "Balloon",
+    ac_ultralight: "Ultralight", ac_drone: "Drone", ac_other: "Aircraft",
+    altitude: "Altitude", speed: "Speed", route: "Route", registration: "Registration", vrate: "Vertical speed",
+    squawk: "Squawk", on_ground: "on the ground", emergency: "Emergency", military: "military",
+    climbing: "climbing", descending: "descending", level: "level", heading: "Heading",
+    link_track: "Track on adsb.fi", alt_scale: "Altitude", route_note: "Planned route from public data, may differ.",
+    attr_adsbfi: "Aircraft", attr_receiver: "Aircraft: own receiver", aircraft_short: "Aircraft",
   },
   fi: {
     title: "Ilmatila",
@@ -58,6 +67,15 @@ const STRINGS = {
     disclaimer: "Suuntaa antava. Tarkista Fintrafficin ja Traficomin tiedot ennen lentoa.",
     link_ais: "NOTAM-bulletiini (ais.fi)", link_uas: "Fintraffic Sky -kartta",
     zoom_in: "Lähennä", zoom_out: "Loitonna", recenter: "Takaisin alueeseen",
+    aircraft: "Lentokoneet lähellä", aircraft_none: "Säteellä ei ole juuri nyt lentokoneita.",
+    aircraft_off: "Lentokonetietoja ei juuri nyt saada.",
+    ac_plane: "Lentokone", ac_helicopter: "Helikopteri", ac_glider: "Purjelentokone", ac_balloon: "Kuumailmapallo",
+    ac_ultralight: "Ultrakevyt", ac_drone: "Lennokki", ac_other: "Ilma-alus",
+    altitude: "Korkeus", speed: "Nopeus", route: "Reitti", registration: "Rekisteritunnus", vrate: "Pystynopeus",
+    squawk: "Transponderikoodi", on_ground: "maassa", emergency: "Hätätilanne", military: "sotilas",
+    climbing: "nousee", descending: "laskee", level: "vaakalento", heading: "Suunta",
+    link_track: "Lentorata adsb.fi:ssä", alt_scale: "Korkeus", route_note: "Suunniteltu reitti julkisesta aineistosta, voi poiketa.",
+    attr_adsbfi: "Koneet", attr_receiver: "Koneet: oma vastaanotin", aircraft_short: "Koneita",
   },
   sv: {
     title: "Luftrum",
@@ -77,6 +95,15 @@ const STRINGS = {
     disclaimer: "Endast vägledande. Kontrollera Fintraffic och Traficom innan du flyger.",
     link_ais: "NOTAM-bulletin (ais.fi)", link_uas: "Fintraffic Sky-karta",
     zoom_in: "Zooma in", zoom_out: "Zooma ut", recenter: "Tillbaka till området",
+    aircraft: "Flygplan i närheten", aircraft_none: "Inga flygplan inom radien just nu.",
+    aircraft_off: "Flygplansdata är inte tillgänglig just nu.",
+    ac_plane: "Flygplan", ac_helicopter: "Helikopter", ac_glider: "Segelflygplan", ac_balloon: "Ballong",
+    ac_ultralight: "Ultralätt", ac_drone: "Drönare", ac_other: "Luftfartyg",
+    altitude: "Höjd", speed: "Fart", route: "Rutt", registration: "Registrering", vrate: "Vertikal fart",
+    squawk: "Transponderkod", on_ground: "på marken", emergency: "Nödläge", military: "militär",
+    climbing: "stiger", descending: "sjunker", level: "plan flygning", heading: "Kurs",
+    link_track: "Flygbana på adsb.fi", alt_scale: "Höjd", route_note: "Planerad rutt från öppna data, kan avvika.",
+    attr_adsbfi: "Flygplan", attr_receiver: "Flygplan: egen mottagare", aircraft_short: "Flygplan",
   },
 };
 
@@ -152,7 +179,107 @@ export function readData(hass, ents) {
     lon: Array.isArray(center) ? Number(center[0]) : Number(hass?.config?.longitude),
     radius: Number(geo?.properties?.radius_km) || 15,
     updated: geo?.properties?.updated || null,
+    // Aircraft: only when the sensor is there and up to date, never the last known positions.
+    hasAircraft: Boolean(ents.aircraft_count),
+    aircraftOk: ok(st("aircraft_count")),
+    aircraft: ok(st("aircraft_count")) ? st("aircraft_count").attributes?.aircraft || [] : [],
+    aircraftCount: ok(st("aircraft_count")) ? Number(st("aircraft_count").state) : null,
+    aircraftSource: st("aircraft_count")?.attributes?.source || null,
   };
+}
+
+// --- Aircraft ------------------------------------------------------------------
+
+/** Altitude colour stops: metres -> hue. Low is red/orange, high blue/violet, like flight trackers. */
+const ALT_STOPS = [[0, 20], [300, 35], [600, 50], [1000, 70], [2000, 100], [3000, 140], [6000, 200], [9000, 240], [12000, 290]];
+export const GROUND_COLOR = "#8d8d8d";
+
+/** The colour of an altitude in metres; grey on the ground or when not known. */
+export function altColor(m, onGround = false) {
+  if (onGround || m == null || !Number.isFinite(Number(m))) return GROUND_COLOR;
+  const a = Math.max(0, Number(m));
+  let hue = ALT_STOPS[ALT_STOPS.length - 1][1];
+  for (let i = 1; i < ALT_STOPS.length; i++) {
+    const [m1, h1] = ALT_STOPS[i];
+    if (a <= m1) {
+      const [m0, h0] = ALT_STOPS[i - 1];
+      hue = h0 + ((a - m0) / (m1 - m0)) * (h1 - h0);
+      break;
+    }
+  }
+  // Whole 5° steps so that a trail of similar heights joins into one line.
+  return `hsl(${Math.round(hue / 5) * 5}, 85%, 45%)`;
+}
+
+const ALT_GRADIENT = `linear-gradient(90deg, ${ALT_STOPS.map(([m], i) => `${altColor(m)} ${Math.round((i / (ALT_STOPS.length - 1)) * 100)}%`).join(", ")})`;
+
+/** Name shown for an aircraft: callsign, registration or the ICAO address. */
+export function acLabel(a) {
+  return a.callsign || a.registration || String(a.hex || "").toUpperCase();
+}
+
+const ICON_PLANE =
+  "M12 1.5c.8 0 1.3.9 1.3 2v5.3l8.2 4.9v2.1l-8.2-2.5v5.2l2.3 1.7v1.6L12 21l-3.6.8v-1.6l2.3-1.7v-5.2l-8.2 2.5v-2.1l8.2-4.9V3.5c0-1.1.5-2 1.3-2z";
+const ICON_HELI =
+  "M12 5.5c2 0 3.4 2 3.4 4.6 0 1.8-.8 3.3-2 4.1V20h1.8v1.5H8.8V20h1.8v-5.8c-1.2-.8-2-2.3-2-4.1C8.6 7.5 10 5.5 12 5.5z";
+const ICON_GLIDER = "M12 3c.6 0 1 .6 1 1.4V9l10 1.6v1.6L13 12.4V18l2.5 1.6V21H8.5v-1.4L11 18v-5.6L1 12.2v-1.6L11 9V4.4C11 3.6 11.4 3 12 3z";
+const ICON_BALLOON = "M12 2a7 7 0 0 1 7 7c0 4-4 7.5-5.5 9h-3C9 16.5 5 13 5 9a7 7 0 0 1 7-7zm-2 17.5h4V22h-4z";
+
+/** The marker of one aircraft as SVG: pointed the way it flies, filled with its altitude colour. */
+export function acIcon(a) {
+  const color = altColor(a.altitude_m, a.on_ground);
+  const rotate = Number.isFinite(Number(a.track)) && a.kind !== "balloon" ? ` transform="rotate(${Math.round(Number(a.track))} 12 12)"` : "";
+  const shape = { helicopter: ICON_HELI, glider: ICON_GLIDER, balloon: ICON_BALLOON }[a.kind] || ICON_PLANE;
+  const rotor = a.kind === "helicopter"
+    ? '<path class="rotor" d="M3.5 3.5l17 13M20.5 3.5l-17 13"/>'
+    : "";
+  return `<svg viewBox="0 0 24 24"><g${rotate}><path class="body" d="${shape}" fill="${color}"/>${rotor}</g></svg>`;
+}
+
+/** Points along the great circle from a to b ([lat, lon]), so that a long route curves as it does on a globe. */
+export function greatCircle(a, b, n = 48) {
+  const rad = Math.PI / 180;
+  const [la1, lo1, la2, lo2] = [a[0] * rad, a[1] * rad, b[0] * rad, b[1] * rad];
+  const d = 2 * Math.asin(Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2));
+  if (!d) return [a, b];
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n;
+    const A = Math.sin((1 - f) * d) / Math.sin(d);
+    const B = Math.sin(f * d) / Math.sin(d);
+    const x = A * Math.cos(la1) * Math.cos(lo1) + B * Math.cos(la2) * Math.cos(lo2);
+    const y = A * Math.cos(la1) * Math.sin(lo1) + B * Math.cos(la2) * Math.sin(lo2);
+    const z = A * Math.sin(la1) + B * Math.sin(la2);
+    pts.push([Math.atan2(z, Math.hypot(x, y)) / rad, Math.atan2(y, x) / rad]);
+  }
+  return pts;
+}
+
+function kmBetween(a, b) {
+  const rad = Math.PI / 180;
+  const h = Math.sin(((b[0] - a[0]) * rad) / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(((b[1] - a[1]) * rad) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** The leg of a route the aircraft is flying now: the airport pair it is closest to being between. */
+export function currentLeg(a) {
+  const ports = (a.route?.airports || []).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+  if (ports.length < 2) return null;
+  const here = [a.lat, a.lon];
+  let best = null;
+  for (let i = 0; i < ports.length - 1; i++) {
+    const from = [ports[i].lat, ports[i].lon];
+    const to = [ports[i + 1].lat, ports[i + 1].lon];
+    const detour = kmBetween(from, here) + kmBetween(here, to) - kmBetween(from, to);
+    if (!best || detour < best.detour) best = { detour, from: ports[i], to: ports[i + 1] };
+  }
+  return best;
+}
+
+/** "HEL – BKK – MEL" with IATA codes where known. */
+export function routeText(a) {
+  const ports = a.route?.airports || [];
+  return ports.length ? ports.map((p) => p.iata || p.code).join(" – ") : "";
 }
 
 // --- OpenStreetMap map (same approach as the Baltic Marine map card) ---------
@@ -210,11 +337,31 @@ const MAP_STYLE = `
   .map.dark { background: #262b30; }
   .map[hidden] { display: none; }
   .map:active { cursor: grabbing; }
-  .map .tiles, .map .pins, .map svg { position: absolute; inset: 0; }
+  .map .tiles, .map .pins, .map .planes, .map > svg { position: absolute; inset: 0; }
   .map .tiles img { position: absolute; top: 0; left: 0; width: ${TILE}px; height: ${TILE}px; pointer-events: none; }
   .map .tiles img.missing { visibility: hidden; }
   .map.dark:not(.own-tiles) .tiles img { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
-  .map svg { width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .map > svg { width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .map .trail { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+  .map .leg { fill: none; stroke: #37474f; stroke-width: 2; stroke-dasharray: 7 6; opacity: .8; }
+  .map.dark .leg { stroke: #cfd8dc; }
+  .map .leg.flown { stroke-dasharray: 2 5; opacity: .55; }
+  .map .port { fill: var(--card-background-color, #fff); stroke: #37474f; stroke-width: 2; }
+  .map .portname { font-size: 11px; font-weight: 700; fill: #263238; paint-order: stroke; stroke: rgba(255,255,255,.9); stroke-width: 3px; }
+  .map.dark .portname { fill: #eceff1; stroke: rgba(0,0,0,.75); }
+  .map .planes { pointer-events: none; }
+  .map .ac { position: absolute; top: 0; left: 0; width: 0; height: 0; pointer-events: auto; cursor: pointer; }
+  .map .ac svg { position: absolute; width: 26px; height: 26px; left: -13px; top: -13px; overflow: visible;
+                 filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.55)); }
+  .map .ac .body { stroke: #fff; stroke-width: 1.1; stroke-linejoin: round; }
+  .map .ac .rotor { stroke: #263238; stroke-width: 1.6; stroke-linecap: round; opacity: .8; }
+  .map .ac.ground svg { width: 18px; height: 18px; left: -9px; top: -9px; opacity: .8; }
+  .map .ac.selected svg { width: 34px; height: 34px; left: -17px; top: -17px; }
+  .map .ac.selected::before { content: ""; position: absolute; left: -22px; top: -22px; width: 40px; height: 40px; border-radius: 50%;
+                              border: 2px solid var(--primary-color, #03a9f4); background: color-mix(in srgb, var(--primary-color, #03a9f4) 15%, transparent); }
+  .map .ac .lbl { position: absolute; left: 14px; top: 4px; white-space: nowrap; font-size: 10.5px; font-weight: 600; line-height: 1.15;
+                  padding: 1px 4px; border-radius: 4px; background: rgba(255,255,255,.85); color: #222; pointer-events: none; }
+  .map.dark .ac .lbl { background: rgba(0,0,0,.65); color: #eee; }
   .map .radius { fill: color-mix(in srgb, var(--primary-color, #03a9f4) 6%, transparent);
                  stroke: var(--primary-color, #03a9f4); stroke-width: 1.5; stroke-dasharray: 6 5; }
   .map .pins { pointer-events: none; }
@@ -258,13 +405,13 @@ class AirspaceMap {
     this.view = null; // {lat, lon, z}; null = fit the area
     this.selected = null; // zone id
     el.tabIndex = 0;
-    el.innerHTML = `<div class="tiles"></div><svg></svg><div class="pins"></div><div class="legend"></div>
+    el.innerHTML = `<div class="tiles"></div><svg class="zones"></svg><svg class="air"></svg><div class="pins"></div><div class="planes"></div><div class="legend"></div>
       <div class="controls">
         <button class="zin" type="button">+</button>
         <button class="zout" type="button">−</button>
         <button class="fit" type="button"><ha-icon icon="mdi:crosshairs-gps"></ha-icon></button>
       </div>
-      <div class="attr">${OSM_ATTRIBUTION}</div>`;
+      <div class="attr"><span class="acattr"></span>${OSM_ATTRIBUTION}</div>`;
     el.querySelector(".zin").addEventListener("click", () => this.zoomBy(1));
     el.querySelector(".zout").addEventListener("click", () => this.zoomBy(-1));
     el.querySelector(".fit").addEventListener("click", () => {
@@ -350,8 +497,9 @@ class AirspaceMap {
       pointers.delete(ev.pointerId);
       if (pointers.size < 2) pinch = null;
       if (!moved && ev.type === "pointerup") {
+        const ac = downTarget?.closest?.("[data-ac]");
         const zone = downTarget?.closest?.("[data-zone]");
-        this.card._select(zone ? zone.dataset.zone : null);
+        this.card._select(ac ? `ac:${ac.dataset.ac}` : zone ? zone.dataset.zone : null);
       }
     };
     el.addEventListener("pointerup", end);
@@ -360,11 +508,16 @@ class AirspaceMap {
 
   update(data, options) {
     const changed = data.key !== this.data?.key;
+    const planesMoved = data.airKey !== this.data?.airKey;
     this.data = data;
     this.options = options;
     if (changed || options.key !== this.optionsKey) {
       this.optionsKey = options.key;
       this.draw();
+    } else if (planesMoved) {
+      // Aircraft move every few seconds: redraw only them, not the tiles and zones.
+      this.drawAircraft();
+      this.drawLegend();
     }
   }
 
@@ -406,9 +559,10 @@ class AirspaceMap {
     this.draw();
   }
 
-  select(zoneId) {
-    this.selected = zoneId;
+  select(id) {
+    this.selected = id;
     this.drawZones();
+    this.drawAircraft();
   }
 
   draw() {
@@ -425,6 +579,8 @@ class AirspaceMap {
     };
     this.drawTiles(view, c, w, h);
     this.drawZones();
+    this.drawAircraft();
+    this.drawLegend();
     this.el.classList.toggle("dark", this.options.dark);
     this.el.classList.toggle("own-tiles", Boolean(this.options.tile_url));
     const tr = this.options.text;
@@ -512,13 +668,96 @@ class AirspaceMap {
     const radius = d.radius
       ? `<circle class="radius" cx="${o.x}" cy="${o.y}" r="${d.radius * 1000 * pxPerMetre(d.lat, view.z)}"/>`
       : "";
-    this.el.querySelector("svg").innerHTML = radius + shapes;
+    this.el.querySelector("svg.zones").innerHTML = radius + shapes;
     this.el.querySelector(".pins").innerHTML = `<div class="home" style="transform: translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px)"><span><ha-icon icon="mdi:home"></ha-icon></span></div>`;
+  }
+
+  drawLegend() {
+    const d = this.data;
+    if (!d) return;
+    const tr = this.options.text;
     const kinds = [...new Set(d.features.map((f) => colorKey(f.properties)))];
+    const planes = this.options.aircraft && d.aircraft.length > 0;
     const legend = this.el.querySelector(".legend");
-    legend.hidden = !this.options.legend || !kinds.length;
+    legend.hidden = !this.options.legend || (!kinds.length && !planes);
+    const scale = planes
+      ? `<span class="alt">${esc(tr.alt_scale)} 0<b style="background:${ALT_GRADIENT}"></b>${esc(this.options.altMax)}</span>`
+      : "";
     legend.innerHTML = kinds
-      .map((k) => `<span><i style="background:${COLORS[k]}"></i>${esc(this.options.text[`kind_${k}`])}</span>`)
+      .map((k) => `<span><i style="background:${COLORS[k]}"></i>${esc(tr[`kind_${k}`])}</span>`)
+      .join("") + scale;
+  }
+
+  /** Aircraft: trails coloured by height, the selected one's route and the markers on top. */
+  drawAircraft() {
+    const d = this.data;
+    if (!d || !this.toScreen) return;
+    const svg = this.el.querySelector("svg.air");
+    const layer = this.el.querySelector(".planes");
+    const acattr = this.el.querySelector(".acattr");
+    const show = this.options.aircraft && d.aircraft.length > 0;
+    acattr.innerHTML = this.options.aircraft && d.aircraftSource ? this.options.acAttribution : "";
+    if (!show) {
+      svg.innerHTML = "";
+      layer.innerHTML = "";
+      return;
+    }
+    const tr = this.options.text;
+    const xy = (lat, lon) => {
+      const p = this.toScreen(lat, lon);
+      return `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    };
+    const selectedHex = String(this.selected || "").startsWith("ac:") ? this.selected.slice(3) : null;
+    let lines = "";
+    if (this.options.trails) {
+      for (const a of d.aircraft) {
+        const pts = [...(a.trail || []), [a.lat, a.lon, a.altitude_m]];
+        if (pts.length < 2) continue;
+        // One path per run of the same colour, so a long trail is a few elements, not sixty.
+        let run = null;
+        for (let i = 1; i < pts.length; i++) {
+          const color = altColor(pts[i][2], a.on_ground && i === pts.length - 1);
+          if (!run || run.color !== color) {
+            if (run) lines += `<path class="trail" stroke="${run.color}" d="${run.d}"/>`;
+            run = { color, d: `M${xy(pts[i - 1][0], pts[i - 1][1])}` };
+          }
+          run.d += `L${xy(pts[i][0], pts[i][1])}`;
+        }
+        if (run) lines += `<path class="trail" stroke="${run.color}" d="${run.d}"/>`;
+      }
+    }
+    const sel = selectedHex ? d.aircraft.find((a) => a.hex === selectedHex) : null;
+    const leg = sel ? currentLeg(sel) : null;
+    if (leg) {
+      const line = (pts) => "M" + pts.map(([la, lo]) => xy(la, lo)).join("L");
+      const here = [sel.lat, sel.lon];
+      lines += `<path class="leg flown" d="${line(greatCircle([leg.from.lat, leg.from.lon], here))}"/>`;
+      lines += `<path class="leg" d="${line(greatCircle(here, [leg.to.lat, leg.to.lon]))}"/>`;
+      for (const port of [leg.from, leg.to]) {
+        const p = this.toScreen(port.lat, port.lon);
+        lines += `<circle class="port" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5"><title>${esc(port.name || port.code)}</title></circle>
+          <text class="portname" x="${(p.x + 8).toFixed(1)}" y="${(p.y + 4).toFixed(1)}">${esc(port.iata || port.code)}</text>`;
+      }
+    }
+    svg.innerHTML = lines;
+    const labels = d.aircraft.length <= 12;
+    const nf = this.options.formatAlt;
+    // Higher aircraft are drawn above lower ones; the selected one last.
+    const order = [...d.aircraft].sort(
+      (a, b) => (a.hex === selectedHex) - (b.hex === selectedHex) || (a.altitude_m ?? -1) - (b.altitude_m ?? -1),
+    );
+    layer.innerHTML = order
+      .map((a) => {
+        const p = this.toScreen(a.lat, a.lon);
+        const cls = `ac${a.on_ground ? " ground" : ""}${a.hex === selectedHex ? " selected" : ""}`;
+        const kind = tr[`ac_${a.kind}`] || tr.ac_other;
+        const alt = a.on_ground ? tr.on_ground : nf(a.altitude_m);
+        const title = [acLabel(a), a.description || a.type || kind, alt].filter(Boolean).join(" · ");
+        const lbl = labels || a.hex === selectedHex
+          ? `<span class="lbl">${esc(acLabel(a))}${alt ? `<br>${esc(alt)}` : ""}</span>`
+          : "";
+        return `<div class="${cls}" data-ac="${esc(a.hex)}" title="${esc(title)}" style="transform: translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)">${acIcon(a)}${lbl}</div>`;
+      })
       .join("");
   }
 }
@@ -637,6 +876,14 @@ const CARD_STYLE = `
   .row .dist { font-weight: 600; white-space: nowrap; }
   .row .sub { margin-left: 18px; }
   .tag { font-size: 0.7em; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: #ffb300; color: #222; }
+  .tag.heli { background: #5c6bc0; color: #fff; }
+  .tag.mil { background: #607d8b; color: #fff; }
+  .tag.sos { background: #c62828; color: #fff; }
+  .section { display: flex; align-items: center; gap: 6px; margin-top: 16px; font-weight: 500; }
+  .section ha-icon { --mdc-icon-size: 18px; color: var(--secondary-text-color); }
+  .section .count { margin-left: auto; font-weight: 600; }
+  .section + .list { margin-top: 6px; }
+  .note { margin: 6px 0 0 18px; }
   .details { margin: 8px 0 0 18px; font-size: 0.88em; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
   .details .k { color: var(--secondary-text-color); }
   .msg { margin: 8px 0 0 18px; padding: 8px 10px; border-radius: 8px; font-size: 0.85em; white-space: pre-wrap;
@@ -654,6 +901,7 @@ const CARD_STYLE = `
                  color: var(--primary-text-color); box-shadow: 0 1px 4px rgba(0,0,0,.25); pointer-events: none; }
   .map .legend span { display: inline-flex; align-items: center; gap: 4px; }
   .map .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .map .legend .alt b { width: 64px; height: 8px; border-radius: 4px; display: inline-block; }
 `;
 
 const STYLE = CARD_STYLE + MAP_STYLE;
@@ -677,6 +925,38 @@ function chip(l, status) {
   const color = STATUS_COLORS[status] || "#757575";
   return `<span class="chip ${esc(status)}" style="background:${color}"><ha-icon icon="${STATUS_ICONS[status] || "mdi:help"}"></ha-icon>${esc(t(l, status))}</span>`;
 }
+
+const imperial = (hass) => hass?.config?.unit_system?.length === "mi";
+
+/** Altitude in the user's units: metres (feet) or feet (metres) with an imperial unit system. */
+export function altitudeText(hass, m, both = false) {
+  if (m == null || !Number.isFinite(Number(m))) return "";
+  const ft = Number(m) / 0.3048;
+  const metres = `${formatNumber(hass, Math.round(Number(m) / 10) * 10, 0)} m`;
+  const feet = `${formatNumber(hass, Math.round(ft / 100) * 100, 0)} ft`;
+  const [a, b] = imperial(hass) ? [feet, metres] : [metres, feet];
+  return both ? `${a} (${b})` : a;
+}
+
+/** Speed: km/h (knots), or mph (knots) with an imperial unit system. */
+export function speedText(hass, kmh) {
+  if (kmh == null || !Number.isFinite(Number(kmh))) return "";
+  const kn = `${formatNumber(hass, Number(kmh) / 1.852, 0)} kn`;
+  return imperial(hass)
+    ? `${formatNumber(hass, Number(kmh) / 1.609344, 0)} mph (${kn})`
+    : `${formatNumber(hass, kmh, 0)} km/h (${kn})`;
+}
+
+function verticalText(hass, l, ms) {
+  if (ms == null || !Number.isFinite(Number(ms))) return "";
+  if (Math.abs(ms) < 0.5) return t(l, "level");
+  const value = imperial(hass)
+    ? `${formatNumber(hass, Math.abs(ms) * 196.85, 0)} ft/min`
+    : `${formatNumber(hass, Math.abs(ms), 1)} m/s`;
+  return `${t(l, ms > 0 ? "climbing" : "descending")} ${value}`;
+}
+
+const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
 function moreInfo(el, entityId) {
   if (!entityId) return;
@@ -705,7 +985,10 @@ class BaseCard extends HTMLElement {
 }
 
 class FiAirspaceCard extends BaseCard {
-  static defaults = { show_map: true, show_list: true, list_count: 20, map_aspect_ratio: "16:9", map_theme: "auto", legend: true };
+  static defaults = {
+    show_map: true, show_list: true, list_count: 20, map_aspect_ratio: "16:9", map_theme: "auto", legend: true,
+    show_aircraft: true, show_trails: true, aircraft_count: 10,
+  };
 
   static getConfigElement() {
     const el = document.createElement("fi-airspace-card-editor");
@@ -748,7 +1031,10 @@ class FiAirspaceCard extends BaseCard {
       <div class="header"><div class="title">${esc(title)}</div>${chip(l, data.status)}</div>
       <div class="sub reason">${esc(data.reason || t(l, `${data.status}_long`))}</div>`;
     this.shadowRoot.querySelector(".chip").addEventListener("click", () => moreInfo(this, ents.status));
-    if (this._selected && !data.zones.some((z) => z.id === this._selected)) this._selected = null;
+    const sel = this._selected;
+    if (sel && !(sel.startsWith("ac:") ? data.aircraft.some((a) => `ac:${a.hex}` === sel) : data.zones.some((z) => z.id === sel))) {
+      this._selected = null;
+    }
     this._updateMap(l, data);
     this._renderList();
   }
@@ -765,10 +1051,18 @@ class FiAirspaceCard extends BaseCard {
     const dark = theme === "dark" || (theme !== "light" && Boolean(this._hass.themes?.darkMode));
     this._map.selected = this._selected;
     const key = [data.lat, data.lon, data.radius, data.updated, data.features.map((f) => `${f.id}:${f.properties.active}`).join(",")].join("|");
+    const airKey = data.aircraft.map((a) => `${a.hex}:${a.lat}:${a.lon}:${a.altitude_m}:${a.trail?.length}:${a.route ? 1 : 0}`).join(",");
+    const aircraft = this._config.show_aircraft !== false;
+    const trails = this._config.show_trails !== false;
+    const link = data.aircraftSource === "receiver"
+      ? esc(t(l, "attr_receiver"))
+      : `${esc(t(l, "attr_adsbfi"))}: <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>`;
     this._map.update(
-      { ...data, key },
-      { key: [dark, l, this._config.tile_url, this._config.map_zoom, this._config.legend].join("|"), dark, zoom: this._config.map_zoom,
-        tile_url: this._config.tile_url, legend: this._config.legend, text: STRINGS[l] },
+      { ...data, key, airKey },
+      { key: [dark, l, this._config.tile_url, this._config.map_zoom, this._config.legend, aircraft, trails, imperial(this._hass)].join("|"),
+        dark, zoom: this._config.map_zoom, tile_url: this._config.tile_url, legend: this._config.legend, text: STRINGS[l],
+        aircraft, trails, acAttribution: `${link} · `, altMax: altitudeText(this._hass, 12000),
+        formatAlt: (m) => altitudeText(this._hass, m) },
     );
   }
 
@@ -811,11 +1105,63 @@ class FiAirspaceCard extends BaseCard {
       })
       .join("");
     rest.innerHTML = `<div class="list">${rows || `<div class="empty">${esc(t(l, "none"))}</div>`}</div>
+      ${this._aircraftList(l)}
       <div class="footer">${esc(t(l, "items", { n: this._data.zones.length }))} · ${esc(t(l, "disclaimer"))}</div>`;
     rest.querySelectorAll(".row").forEach((row) => row.addEventListener("click", (ev) => {
       if (ev.target.closest("a")) return;
-      this._select(row.dataset.zone);
+      this._select(row.dataset.zone ?? `ac:${row.dataset.ac}`);
     }));
+  }
+
+  _aircraftList(l) {
+    const d = this._data;
+    if (!d.hasAircraft || this._config.show_aircraft === false) return "";
+    const hass = this._hass;
+    const count = d.aircraftCount ?? 0;
+    const head = `<div class="section"><ha-icon icon="mdi:airplane"></ha-icon><span>${esc(t(l, "aircraft"))}</span>
+      <span class="count">${d.aircraftOk ? esc(formatNumber(hass, count, 0)) : "–"}</span></div>`;
+    if (!d.aircraftOk) return `${head}<div class="list"><div class="empty">${esc(t(l, "aircraft_off"))}</div></div>`;
+    const shown = d.aircraft.slice(0, Number(this._config.aircraft_count) || 10);
+    if (!shown.length) return `${head}<div class="list"><div class="empty">${esc(t(l, "aircraft_none"))}</div></div>`;
+    const rows = shown
+      .map((a) => {
+        const sel = `ac:${a.hex}` === this._selected;
+        const kind = t(l, `ac_${a.kind}`);
+        const alt = a.on_ground ? t(l, "on_ground") : altitudeText(hass, a.altitude_m);
+        const route = routeText(a);
+        const subParts = [a.description || a.type || kind, alt, route].filter(Boolean);
+        const tags = [
+          a.emergency ? `<span class="tag sos">${esc(t(l, "emergency"))}</span>` : "",
+          a.kind === "helicopter" ? `<span class="tag heli">${esc(kind)}</span>` : "",
+          a.military ? `<span class="tag mil">${esc(t(l, "military"))}</span>` : "",
+        ].join("");
+        let details = "";
+        if (sel) {
+          const ports = a.route?.airports || [];
+          const routeLong = ports.map((p) => `${p.iata || p.code}${p.location || p.name ? ` (${p.location || p.name})` : ""}`).join(" – ");
+          const dir = Number.isFinite(Number(a.bearing)) ? ` · ${COMPASS[Math.round(Number(a.bearing) / 45) % 8]}` : "";
+          const row = (k, v) => (v ? `<span class="k">${esc(t(l, k))}</span><span>${esc(v)}</span>` : "");
+          details = `<div class="details">
+              ${row("type", [kind, a.description || a.type].filter(Boolean).join(" · "))}
+              ${row("registration", a.registration)}
+              ${row("altitude", a.on_ground ? t(l, "on_ground") : altitudeText(hass, a.altitude_m, true))}
+              ${row("vrate", a.on_ground ? "" : verticalText(hass, l, a.vertical_rate_ms))}
+              ${row("speed", speedText(hass, a.speed_kmh))}
+              ${row("heading", Number.isFinite(Number(a.track)) ? `${formatNumber(hass, a.track, 0)}°` : "")}
+              ${row("route", routeLong)}
+              ${row("distance", `${distanceText(hass, l, a.distance_km)}${dir}`)}
+              ${row("squawk", a.squawk)}
+            </div>
+            ${routeLong ? `<div class="sub note">${esc(t(l, "route_note"))}</div>` : ""}
+            <div class="links"><a href="https://globe.adsb.fi/?icao=${encodeURIComponent(a.hex)}" target="_blank" rel="noopener">${esc(t(l, "link_track"))}</a></div>`;
+        }
+        return `<div class="row${sel ? " selected" : ""}" data-ac="${esc(a.hex)}" style="--c:${altColor(a.altitude_m, a.on_ground)}">
+            <div class="top"><span class="dot"></span><span class="name">${esc(acLabel(a))}</span>${tags}
+              <span class="dist">${esc(distanceText(hass, l, a.distance_km))}</span></div>
+            <div class="sub">${esc(subParts.join(" · "))}</div>${details}</div>`;
+      })
+      .join("");
+    return `${head}<div class="list">${rows}</div>`;
   }
 
   disconnectedCallback() {
@@ -835,6 +1181,7 @@ const STATUS_STYLE = `
   .state { font-size: 1.35em; font-weight: 600; }
   .sub { font-size: 0.85em; color: var(--secondary-text-color); }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .stats.four { grid-template-columns: repeat(4, 1fr); }
   .stat .v { font-size: 1.15em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .stat .l { font-size: 0.72em; color: var(--secondary-text-color); }
 `;
@@ -878,11 +1225,12 @@ class FiAirspaceStatusCard extends BaseCard {
     const sub = d.reason || t(l, `${d.status}_long`);
     const until = d.validUntil ? ` · ${t(l, "until", { t: formatDateTime(hass, d.validUntil) })}` : "";
     const stats = this._config.show_stats
-      ? `<div class="stats">
+      ? `<div class="stats${d.hasAircraft ? " four" : ""}">
           <div class="stat"><div class="v">${d.nearest ? esc(distanceText(hass, l, d.nearest.distance_km)) : "–"}</div>
             <div class="l">${esc(t(l, "nearest"))}${d.nearest ? `: ${esc(d.nearest.name)}` : ""}</div></div>
           <div class="stat"><div class="v">${d.activeCount ?? "–"}</div><div class="l">${esc(t(l, "zones"))}</div></div>
           <div class="stat"><div class="v">${d.notamCount ?? "–"}</div><div class="l">${esc(t(l, "notam_count"))}</div></div>
+          ${d.hasAircraft ? `<div class="stat"><div class="v">${d.aircraftCount ?? "–"}</div><div class="l">${esc(t(l, "aircraft_short"))}</div></div>` : ""}
         </div>`
       : "";
     card.innerHTML = `<div class="top"><div class="icon"><ha-icon icon="${STATUS_ICONS[d.status] || "mdi:help"}"></ha-icon></div>
@@ -904,6 +1252,9 @@ class FiAirspaceCardEditor extends HTMLElement {
       { name: "map_theme", selector: { select: { mode: "dropdown", options: ["auto", "light", "dark"] } } },
       { name: "map_zoom", selector: { number: { min: MIN_ZOOM, max: MAX_ZOOM, mode: "box" } } },
       { name: "tile_url", selector: { text: {} } },
+      { name: "show_aircraft", selector: { boolean: {} } },
+      { name: "show_trails", selector: { boolean: {} } },
+      { name: "aircraft_count", selector: { number: { min: 1, max: 40, mode: "box" } } },
     ],
     status: [
       { name: "device_id", selector: { device: { integration: DOMAIN } } },
@@ -913,9 +1264,9 @@ class FiAirspaceCardEditor extends HTMLElement {
   };
 
   static labels = {
-    en: { device_id: "Location", title: "Title", show_map: "Show map", legend: "Show legend", show_list: "Show list", list_count: "Areas in the list", map_aspect_ratio: "Map shape", map_theme: "Map style", map_zoom: "Map zoom (empty = fit the radius)", tile_url: "Own map tiles URL (optional)", show_stats: "Show nearest restriction and counts" },
-    fi: { device_id: "Sijainti", title: "Otsikko", show_map: "Näytä kartta", legend: "Näytä selite", show_list: "Näytä lista", list_count: "Alueita listassa", map_aspect_ratio: "Kartan muoto", map_theme: "Kartan tyyli", map_zoom: "Kartan zoomaus (tyhjä = säde mahtuu)", tile_url: "Oma karttapalvelin (valinnainen)", show_stats: "Näytä lähin rajoitus ja määrät" },
-    sv: { device_id: "Plats", title: "Rubrik", show_map: "Visa karta", legend: "Visa teckenförklaring", show_list: "Visa lista", list_count: "Områden i listan", map_aspect_ratio: "Kartans form", map_theme: "Kartstil", map_zoom: "Kartans zoom (tomt = radien ryms)", tile_url: "Egen kartserver (valfri)", show_stats: "Visa närmaste begränsning och antal" },
+    en: { device_id: "Location", title: "Title", show_map: "Show map", legend: "Show legend", show_list: "Show list", list_count: "Areas in the list", map_aspect_ratio: "Map shape", map_theme: "Map style", map_zoom: "Map zoom (empty = fit the radius)", tile_url: "Own map tiles URL (optional)", show_stats: "Show nearest restriction and counts", show_aircraft: "Show aircraft", show_trails: "Show flight trails", aircraft_count: "Aircraft in the list" },
+    fi: { device_id: "Sijainti", title: "Otsikko", show_map: "Näytä kartta", legend: "Näytä selite", show_list: "Näytä lista", list_count: "Alueita listassa", map_aspect_ratio: "Kartan muoto", map_theme: "Kartan tyyli", map_zoom: "Kartan zoomaus (tyhjä = säde mahtuu)", tile_url: "Oma karttapalvelin (valinnainen)", show_stats: "Näytä lähin rajoitus ja määrät", show_aircraft: "Näytä lentokoneet", show_trails: "Näytä lentojäljet", aircraft_count: "Koneita listassa" },
+    sv: { device_id: "Plats", title: "Rubrik", show_map: "Visa karta", legend: "Visa teckenförklaring", show_list: "Visa lista", list_count: "Områden i listan", map_aspect_ratio: "Kartans form", map_theme: "Kartstil", map_zoom: "Kartans zoom (tomt = radien ryms)", tile_url: "Egen kartserver (valfri)", show_stats: "Visa närmaste begränsning och antal", show_aircraft: "Visa flygplan", show_trails: "Visa flygspår", aircraft_count: "Flygplan i listan" },
   };
 
   set hass(hass) {
@@ -956,7 +1307,7 @@ if (!customElements.get("fi-airspace-card")) {
     {
       type: "fi-airspace-card",
       name: "Suomen ilmatila: kartta / airspace map",
-      description: "Drone zones and NOTAM restrictions on a map, a list by distance and each area's details.",
+      description: "Drone zones, NOTAM restrictions and nearby aircraft on a map, a list by distance and each one's details.",
       preview: true,
       documentationURL: "https://github.com/PilcQ/ha-fi-airspace",
     },

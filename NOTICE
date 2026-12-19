@@ -2,3 +2,6 @@ The files in custom_components/fi_airspace/adapters/ais/ and tests/ais/ come fro
 jesmak/finnish_airspace under its MIT licence, LICENSES/finnish_airspace-MIT.txt.
 The state border in custom_components/fi_airspace/adapters/ais/border.json is
 under CC BY 4.0, see LICENSE-border.
+The route and airport excerpts in tests/fixtures/standing_data/ come from
+vradarserver/standing-data, released under CC0 1.0. The integration fetches the
+same data at run time; aircraft positions come from adsb.fi (https://adsb.fi).
