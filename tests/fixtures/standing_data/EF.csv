@@ -1,0 +1,5 @@
+﻿Code,Name,ICAO,IATA,Location,CountryISO2,Latitude,Longitude,AltitudeFeet
+EFHK,Helsinki Vantaa Airport,EFHK,HEL,Helsinki,FI,60.317200,24.963301,179
+EFOU,Oulu Airport,EFOU,OUL,Oulu / Oulunsalo,FI,64.930099,25.354601,47
+EFRO,Rovaniemi Airport,EFRO,RVN,Rovaniemi,FI,66.564796,25.830400,642
+EFVA,Vaasa Airport,EFVA,VAA,Vaasa,FI,63.050701,21.762199,19
