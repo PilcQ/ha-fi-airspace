@@ -495,8 +495,18 @@ class AirspaceMap {
       .map((f) => {
         const rings = f.geometry.type === "Polygon" ? f.geometry.coordinates : f.geometry.coordinates.map((p) => p[0]);
         const cls = `zone ${f.properties.active ? "on" : "soon"}${f.id === this.selected ? " selected" : ""}`;
-        return `<path class="${cls}" data-zone="${esc(f.id)}" d="${rings.map(path).join("")}"
-          style="--c:${zoneColor(f.properties)}"><title>${esc(f.properties.name)}</title></path>`;
+        const style = `--c:${zoneColor(f.properties)}`;
+        const title = `<title>${esc(f.properties.name)}</title>`;
+        // An area a few pixels across at this zoom is drawn as a ring big enough to see and tap.
+        const pts = rings.flat().map(([lon, lat]) => this.toScreen(lat, lon));
+        const xs = pts.map((p) => p.x);
+        const ys = pts.map((p) => p.y);
+        if (Math.max(...xs) - Math.min(...xs) < 40 && Math.max(...ys) - Math.min(...ys) < 40) {
+          const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
+          const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+          return `<circle class="${cls} tiny" data-zone="${esc(f.id)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="22" style="${style}">${title}</circle>`;
+        }
+        return `<path class="${cls}" data-zone="${esc(f.id)}" d="${rings.map(path).join("")}" style="${style}">${title}</path>`;
       })
       .join("");
     const radius = d.radius
@@ -638,6 +648,7 @@ const CARD_STYLE = `
   .map .zone { fill: var(--c); fill-opacity: .28; stroke: var(--c); stroke-width: 2; pointer-events: visiblePainted; cursor: pointer; }
   .map .zone.soon { fill-opacity: .1; stroke-dasharray: 5 4; }
   .map .zone.selected { fill-opacity: .45; stroke-width: 3.5; }
+  .map .zone.tiny { stroke-width: 3; }
   .map .legend { position: absolute; z-index: 2; top: 8px; left: 8px; max-width: 60%; display: flex; flex-wrap: wrap; gap: 4px 10px;
                  padding: 4px 8px; border-radius: 8px; font-size: 11px; background: var(--card-background-color, #fff);
                  color: var(--primary-text-color); box-shadow: 0 1px 4px rgba(0,0,0,.25); pointer-events: none; }
@@ -794,7 +805,7 @@ class FiAirspaceCard extends BaseCard {
         }
         return `<div class="row${sel ? " selected" : ""}" data-zone="${esc(z.id)}" style="--c:${zoneColor(z)}">
             <div class="top"><span class="dot"></span><span class="name">${esc(z.name)}</span>
-              ${String(z.id).startsWith("notam:") ? `<span class="tag">${esc(t(l, "new"))}</span>` : ""}
+              ${z.new_area ? `<span class="tag">${esc(t(l, "new"))}</span>` : ""}
               <span class="dist">${esc(distanceText(hass, l, z.dist_km))}</span></div>
             <div class="sub">${esc(subParts.join(" · "))}</div>${details}</div>`;
       })

@@ -175,6 +175,7 @@ def zone_attributes(n: NearbyZone, now: datetime) -> dict[str, Any]:
         "next_change": iso(n.next_change),
         "validity": validity,
         "notams": z.notam_ids,
+        "new_area": "NEW_AREA" in z.reason,
         "message": z.message,
     }
 
