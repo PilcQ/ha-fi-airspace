@@ -1,0 +1,8 @@
+{
+  "name": "Suomen ilmatila",
+  "homeassistant": "2026.2.0",
+  "render_readme": true,
+  "country": ["FI"],
+  "zip_release": true,
+  "filename": "fi_airspace.zip"
+}

@@ -1,0 +1,146 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Finnish airspace",
+        "description": "Follow drone zones and NOTAM restrictions around a place. The data is for guidance only: always check the official sources (Fintraffic, Traficom) before flying.",
+        "data": {
+          "name": "Name",
+          "location": "Location and radius",
+          "zone_types": "Areas to follow",
+          "altitude_band": "Height band",
+          "sources": "Data sources"
+        },
+        "data_description": {
+          "name": "A name for the location, such as Home or Cottage. Shown in the device name.",
+          "location": "The point to look around, and a radius of 1–100 km. Home Assistant's home location by default.",
+          "zone_types": "Prohibited, restricted and danger areas come from the NOTAMs and the AIP, drone zones from Traficom. New temporary areas are those a NOTAM sets up, such as a restriction for a rescue operation.",
+          "altitude_band": "Which heights above the ground matter. An area starting above the band does not change the status. Heights above sea level use Home Assistant's elevation setting.",
+          "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the location",
+        "description": "Entity ids and history are kept.",
+        "data": {
+          "name": "Name",
+          "location": "Location and radius",
+          "zone_types": "Areas to follow",
+          "altitude_band": "Height band",
+          "sources": "Data sources"
+        },
+        "data_description": {
+          "name": "A name for the location, such as Home or Cottage. Shown in the device name.",
+          "location": "The point to look around, and a radius of 1–100 km. Home Assistant's home location by default.",
+          "zone_types": "Prohibited, restricted and danger areas come from the NOTAMs and the AIP, drone zones from Traficom. New temporary areas are those a NOTAM sets up, such as a restriction for a rescue operation.",
+          "altitude_band": "Which heights above the ground matter. An area starting above the band does not change the status. Heights above sea level use Home Assistant's elevation setting.",
+          "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off."
+        }
+      }
+    },
+    "error": {
+      "outside_finland": "The location must be in or near Finland.",
+      "invalid_radius": "The radius must be 1–100 km.",
+      "no_zone_types": "Choose at least one area type.",
+      "no_sources": "Choose at least one data source.",
+      "already_configured": "This place already has airspace monitoring."
+    },
+    "abort": {
+      "already_configured": "This place already has airspace monitoring.",
+      "reconfigure_successful": "The settings were updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Airspace settings",
+        "description": "Change the location, radius, area types, heights and sources.",
+        "data": {
+          "location": "Location and radius",
+          "zone_types": "Areas to follow",
+          "altitude_band": "Height band",
+          "sources": "Data sources"
+        },
+        "data_description": {
+          "location": "The point to look around, and a radius of 1–100 km. Home Assistant's home location by default.",
+          "zone_types": "Prohibited, restricted and danger areas come from the NOTAMs and the AIP, drone zones from Traficom. New temporary areas are those a NOTAM sets up, such as a restriction for a rescue operation.",
+          "altitude_band": "Which heights above the ground matter. An area starting above the band does not change the status. Heights above sea level use Home Assistant's elevation setting.",
+          "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off."
+        }
+      }
+    },
+    "error": {
+      "outside_finland": "The location must be in or near Finland.",
+      "invalid_radius": "The radius must be 1–100 km.",
+      "no_zone_types": "Choose at least one area type.",
+      "no_sources": "Choose at least one data source.",
+      "already_configured": "This place already has airspace monitoring."
+    }
+  },
+  "selector": {
+    "zone_types": {
+      "options": {
+        "prohibited": "Prohibited areas (P)",
+        "restricted": "Restricted areas (R)",
+        "danger": "Danger areas (D)",
+        "uas": "Drone zones (UAS)",
+        "new_areas": "New temporary areas (NOTAM)"
+      }
+    },
+    "altitude_band": {
+      "options": {
+        "drone": "Drone (0–120 m above ground)",
+        "low": "Low airspace (0–500 m above ground)",
+        "all": "All heights (up to FL660)"
+      }
+    },
+    "sources": {
+      "options": {
+        "ais": "Fintraffic ANS: NOTAMs and AIP",
+        "traficom_uas": "Traficom: UAS geographical zones"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "restricted_at_home": {
+        "name": "Restricted at home"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Airspace status",
+        "state": {
+          "free": "Free",
+          "caution": "Caution",
+          "restricted": "Restricted"
+        }
+      },
+      "active_zones_count": {
+        "name": "Active zones",
+        "unit_of_measurement": "zones"
+      },
+      "notams_count": {
+        "name": "NOTAMs",
+        "unit_of_measurement": "NOTAMs"
+      },
+      "nearest_restriction": {
+        "name": "Nearest restriction"
+      },
+      "nearest_restriction_distance": {
+        "name": "Distance to nearest restriction"
+      },
+      "geojson": {
+        "name": "Map data"
+      },
+      "last_updated": {
+        "name": "Last updated"
+      }
+    }
+  },
+  "exceptions": {
+    "no_sources": {
+      "message": "None of the airspace data sources could be read ({sources})."
+    }
+  }
+}

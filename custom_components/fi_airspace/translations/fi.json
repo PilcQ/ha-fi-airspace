@@ -1,0 +1,146 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Suomen ilmatila",
+        "description": "Seuraa drone-vyöhykkeitä ja NOTAM-rajoitusalueita valitun paikan ympärillä. Tiedot ovat suuntaa antavia: tarkista aina ennen lentoa viralliset lähteet (Fintraffic, Traficom).",
+        "data": {
+          "name": "Nimi",
+          "location": "Sijainti ja säde",
+          "zone_types": "Seurattavat alueet",
+          "altitude_band": "Korkeusalue",
+          "sources": "Tietolähteet"
+        },
+        "data_description": {
+          "name": "Sijainnin nimi, esimerkiksi Koti tai Mökki. Näkyy laitteen nimessä.",
+          "location": "Piste, jonka ympäriltä alueet haetaan, ja säde 1–100 km. Oletuksena Home Assistantin kotisijainti.",
+          "zone_types": "Kielto-, rajoitus- ja vaara-alueet tulevat NOTAMeista ja AIP:stä, drone-vyöhykkeet Traficomilta. Uudet tilapäiset alueet ovat NOTAMilla perustettuja, esimerkiksi pelastustoiminnan rajoitusalueita.",
+          "altitude_band": "Mitkä korkeudet maanpinnasta kiinnostavat. Alue, joka alkaa valitun alueen yläpuolelta, ei vaikuta tilaan. Merenpinnasta annetut korkeudet lasketaan Home Assistantin korkeusasetuksen avulla.",
+          "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään."
+        }
+      },
+      "reconfigure": {
+        "title": "Muuta sijaintia",
+        "description": "Entiteettien tunnukset ja historia säilyvät.",
+        "data": {
+          "name": "Nimi",
+          "location": "Sijainti ja säde",
+          "zone_types": "Seurattavat alueet",
+          "altitude_band": "Korkeusalue",
+          "sources": "Tietolähteet"
+        },
+        "data_description": {
+          "name": "Sijainnin nimi, esimerkiksi Koti tai Mökki. Näkyy laitteen nimessä.",
+          "location": "Piste, jonka ympäriltä alueet haetaan, ja säde 1–100 km. Oletuksena Home Assistantin kotisijainti.",
+          "zone_types": "Kielto-, rajoitus- ja vaara-alueet tulevat NOTAMeista ja AIP:stä, drone-vyöhykkeet Traficomilta. Uudet tilapäiset alueet ovat NOTAMilla perustettuja, esimerkiksi pelastustoiminnan rajoitusalueita.",
+          "altitude_band": "Mitkä korkeudet maanpinnasta kiinnostavat. Alue, joka alkaa valitun alueen yläpuolelta, ei vaikuta tilaan. Merenpinnasta annetut korkeudet lasketaan Home Assistantin korkeusasetuksen avulla.",
+          "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään."
+        }
+      }
+    },
+    "error": {
+      "outside_finland": "Sijainnin pitää olla Suomessa tai sen lähialueella.",
+      "invalid_radius": "Säteen pitää olla 1–100 km.",
+      "no_zone_types": "Valitse vähintään yksi aluetyyppi.",
+      "no_sources": "Valitse vähintään yksi tietolähde.",
+      "already_configured": "Tälle paikalle on jo asetettu ilmatilan seuranta."
+    },
+    "abort": {
+      "already_configured": "Tälle paikalle on jo asetettu ilmatilan seuranta.",
+      "reconfigure_successful": "Asetukset päivitettiin."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ilmatilan asetukset",
+        "description": "Muuta sijaintia, sädettä, aluetyyppejä, korkeutta ja lähteitä.",
+        "data": {
+          "location": "Sijainti ja säde",
+          "zone_types": "Seurattavat alueet",
+          "altitude_band": "Korkeusalue",
+          "sources": "Tietolähteet"
+        },
+        "data_description": {
+          "location": "Piste, jonka ympäriltä alueet haetaan, ja säde 1–100 km. Oletuksena Home Assistantin kotisijainti.",
+          "zone_types": "Kielto-, rajoitus- ja vaara-alueet tulevat NOTAMeista ja AIP:stä, drone-vyöhykkeet Traficomilta. Uudet tilapäiset alueet ovat NOTAMilla perustettuja, esimerkiksi pelastustoiminnan rajoitusalueita.",
+          "altitude_band": "Mitkä korkeudet maanpinnasta kiinnostavat. Alue, joka alkaa valitun alueen yläpuolelta, ei vaikuta tilaan. Merenpinnasta annetut korkeudet lasketaan Home Assistantin korkeusasetuksen avulla.",
+          "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään."
+        }
+      }
+    },
+    "error": {
+      "outside_finland": "Sijainnin pitää olla Suomessa tai sen lähialueella.",
+      "invalid_radius": "Säteen pitää olla 1–100 km.",
+      "no_zone_types": "Valitse vähintään yksi aluetyyppi.",
+      "no_sources": "Valitse vähintään yksi tietolähde.",
+      "already_configured": "Tälle paikalle on jo asetettu ilmatilan seuranta."
+    }
+  },
+  "selector": {
+    "zone_types": {
+      "options": {
+        "prohibited": "Kieltoalueet (P)",
+        "restricted": "Rajoitusalueet (R)",
+        "danger": "Vaara-alueet (D)",
+        "uas": "Drone-vyöhykkeet (UAS)",
+        "new_areas": "Uudet tilapäiset alueet (NOTAM)"
+      }
+    },
+    "altitude_band": {
+      "options": {
+        "drone": "Drone (0–120 m maasta)",
+        "low": "Matala ilmatila (0–500 m maasta)",
+        "all": "Kaikki korkeudet (FL660 asti)"
+      }
+    },
+    "sources": {
+      "options": {
+        "ais": "Fintraffic ANS: NOTAMit ja AIP",
+        "traficom_uas": "Traficom: UAS-ilmatilavyöhykkeet"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "restricted_at_home": {
+        "name": "Rajoitus kotona"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Ilmatilan tila",
+        "state": {
+          "free": "Vapaa",
+          "caution": "Huomio",
+          "restricted": "Rajoitettu"
+        }
+      },
+      "active_zones_count": {
+        "name": "Aktiiviset alueet",
+        "unit_of_measurement": "aluetta"
+      },
+      "notams_count": {
+        "name": "NOTAM-tiedotteet",
+        "unit_of_measurement": "kpl"
+      },
+      "nearest_restriction": {
+        "name": "Lähin rajoitus"
+      },
+      "nearest_restriction_distance": {
+        "name": "Etäisyys lähimpään rajoitukseen"
+      },
+      "geojson": {
+        "name": "Karttadata"
+      },
+      "last_updated": {
+        "name": "Viimeisin päivitys"
+      }
+    }
+  },
+  "exceptions": {
+    "no_sources": {
+      "message": "Yhtäkään ilmatilan tietolähdettä ei saatu luettua ({sources})."
+    }
+  }
+}

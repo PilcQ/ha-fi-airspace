@@ -1,0 +1,40 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "restricted_at_home": {
+        "default": "mdi:shield-airplane-outline",
+        "state": {
+          "on": "mdi:shield-airplane"
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:airplane",
+        "state": {
+          "free": "mdi:airplane-check",
+          "caution": "mdi:airplane-alert",
+          "restricted": "mdi:airplane-off"
+        }
+      },
+      "active_zones_count": {
+        "default": "mdi:vector-polygon"
+      },
+      "notams_count": {
+        "default": "mdi:text-box-outline"
+      },
+      "nearest_restriction": {
+        "default": "mdi:map-marker-radius"
+      },
+      "nearest_restriction_distance": {
+        "default": "mdi:map-marker-distance"
+      },
+      "geojson": {
+        "default": "mdi:map"
+      },
+      "last_updated": {
+        "default": "mdi:update"
+      }
+    }
+  }
+}
