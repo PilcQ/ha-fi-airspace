@@ -19,8 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-The files in custom_components/fi_airspace/adapters/ais/ and tests/ais/ come from
-jesmak/finnish_airspace under its MIT licence, LICENSES/finnish_airspace-MIT.txt.
-The state border in custom_components/fi_airspace/adapters/ais/border.json is
-under CC BY 4.0, see LICENSE-border.
