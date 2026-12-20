@@ -16,7 +16,7 @@ from homeassistant.util.yaml import load_yaml_dict, substitute
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
-from custom_components.fi_airspace.const import DOMAIN, EVENT_AIRCRAFT_NEARBY, EVENT_NEW_RESTRICTION
+from custom_components.fi_airspace.const import DOMAIN, EVENT_AIRCRAFT_NEARBY, EVENT_BIRD_SPECIES, EVENT_NEW_RESTRICTION
 
 ROOT = Path(__file__).parents[2]
 FOLDER = ROOT / "blueprints/automation/fi_airspace"
@@ -230,5 +230,60 @@ async def test_aircraft_nearby_emergency_off(hass: HomeAssistant) -> None:
         EVENT_AIRCRAFT_NEARBY,
         HELI | {"entry_id": entry.entry_id, "location": "Koti", "emergency": True, "squawk": "7700", "distance_km": 30},
     )
+    await hass.async_block_till_done()
+    assert events == []
+
+
+OWL = {
+    "species": "huuhkaja",
+    "scientific_name": "Bubo bubo",
+    "names": ["huuhkaja", "berguv", "Eurasian Eagle-Owl", "Bubo bubo"],
+    "taxon": "MX.29038",
+    "count": 1,
+    "date": "2026-12-20",
+    "distance_km": 3.24,
+    "municipality": "Espoo",
+    "observations": 1,
+}
+
+
+async def bird_setup(hass: HomeAssistant, **inputs: Any):
+    entry = MockConfigEntry(domain=DOMAIN, title="Koti")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}
+    )
+    events = await start(hass, "bird_species.yaml", locations=[device.id], **inputs)
+    return entry, events
+
+
+async def test_bird_species_any(hass: HomeAssistant) -> None:
+    entry, events = await bird_setup(hass)
+    hass.bus.async_fire(EVENT_BIRD_SPECIES, OWL | {"entry_id": entry.entry_id, "location": "Koti"})
+    await hass.async_block_till_done()
+    assert len(events) == 1
+    assert events[0].data["message"] == "huuhkaja (Bubo bubo), 1 yks., 3.2 km Koti-sijainnista (Espoo), 2026-12-20."
+    assert events[0].data["url"] == "https://laji.fi/taxon/MX.29038"
+
+
+@pytest.mark.parametrize("wanted", [["Berguv"], ["bubo bubo"], [" Huuhkaja "], ["eurasian eagle-owl"]])
+async def test_bird_species_by_any_name(hass: HomeAssistant, wanted: list[str]) -> None:
+    entry, events = await bird_setup(hass, species=wanted)
+    hass.bus.async_fire(EVENT_BIRD_SPECIES, OWL | {"entry_id": entry.entry_id, "location": "Koti"})
+    await hass.async_block_till_done()
+    assert len(events) == 1
+
+
+@pytest.mark.parametrize("change", [{"distance_km": 30}, {"entry_id": "other"}], ids=["too_far", "other_location"])
+async def test_bird_species_quiet(hass: HomeAssistant, change: dict[str, Any]) -> None:
+    entry, events = await bird_setup(hass)
+    hass.bus.async_fire(EVENT_BIRD_SPECIES, OWL | {"entry_id": entry.entry_id, "location": "Koti"} | change)
+    await hass.async_block_till_done()
+    assert events == []
+
+
+async def test_bird_species_not_wanted(hass: HomeAssistant) -> None:
+    entry, events = await bird_setup(hass, species=["merikotka"])
+    hass.bus.async_fire(EVENT_BIRD_SPECIES, OWL | {"entry_id": entry.entry_id, "location": "Koti"})
     await hass.async_block_till_done()
     assert events == []

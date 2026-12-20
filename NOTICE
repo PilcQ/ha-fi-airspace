@@ -5,3 +5,6 @@ under CC BY 4.0, see LICENSE-border.
 The route and airport excerpts in tests/fixtures/standing_data/ come from
 vradarserver/standing-data, released under CC0 1.0. The integration fetches the
 same data at run time; aircraft positions come from adsb.fi (https://adsb.fi).
+The bird observations in tests/fixtures/laji_birds.json come from laji.fi, the
+Finnish Biodiversity Information Facility, and are licensed under CC BY 4.0
+(only CC BY records were kept, without observer names).

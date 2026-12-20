@@ -11,7 +11,10 @@
           "altitude_band": "Height band",
           "sources": "Data sources",
           "aircraft_source": "Aircraft and helicopters",
-          "receiver_url": "Your receiver's address"
+          "receiver_url": "Your receiver's address",
+          "birds": "Bird observations",
+          "laji_token": "laji.fi access token",
+          "bird_days": "Observations from the last"
         },
         "data_description": {
           "name": "A name for the location, such as Home or Cottage. Shown in the device name.",
@@ -20,7 +23,10 @@
           "altitude_band": "Which heights above the ground matter. An area starting above the band does not change the status. Heights above sea level use Home Assistant's elevation setting.",
           "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off.",
           "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
-          "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json."
+          "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json.",
+          "birds": "Show birds that people have reported within the radius, from laji.fi (Finnish Biodiversity Information Facility). Needs a free access token.",
+          "laji_token": "Order one free at {laji_url} with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
+          "bird_days": "How many days of observations to show, 1–30."
         }
       },
       "reconfigure": {
@@ -33,7 +39,10 @@
           "altitude_band": "Height band",
           "sources": "Data sources",
           "aircraft_source": "Aircraft and helicopters",
-          "receiver_url": "Your receiver's address"
+          "receiver_url": "Your receiver's address",
+          "birds": "Bird observations",
+          "laji_token": "laji.fi access token",
+          "bird_days": "Observations from the last"
         },
         "data_description": {
           "name": "A name for the location, such as Home or Cottage. Shown in the device name.",
@@ -42,7 +51,10 @@
           "altitude_band": "Which heights above the ground matter. An area starting above the band does not change the status. Heights above sea level use Home Assistant's elevation setting.",
           "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off.",
           "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
-          "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json."
+          "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json.",
+          "birds": "Show birds that people have reported within the radius, from laji.fi (Finnish Biodiversity Information Facility). Needs a free access token.",
+          "laji_token": "Order one free at {laji_url} with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
+          "bird_days": "How many days of observations to show, 1–30."
         }
       }
     },
@@ -52,7 +64,10 @@
       "no_zone_types": "Choose at least one area type.",
       "no_sources": "Choose at least one data source.",
       "already_configured": "This place already has airspace monitoring.",
-      "invalid_receiver_url": "Enter the receiver's aircraft.json address, starting with http:// or https://."
+      "invalid_receiver_url": "Enter the receiver's aircraft.json address, starting with http:// or https://.",
+      "token_required": "Bird observations need a laji.fi access token.",
+      "invalid_token": "laji.fi did not accept the access token. Check it, or order a new one.",
+      "cannot_connect": "Could not reach laji.fi. Try again in a moment."
     },
     "abort": {
       "already_configured": "This place already has airspace monitoring.",
@@ -70,7 +85,10 @@
           "altitude_band": "Height band",
           "sources": "Data sources",
           "aircraft_source": "Aircraft and helicopters",
-          "receiver_url": "Your receiver's address"
+          "receiver_url": "Your receiver's address",
+          "birds": "Bird observations",
+          "laji_token": "laji.fi access token",
+          "bird_days": "Observations from the last"
         },
         "data_description": {
           "location": "The point to look around, and a radius of 1–100 km. Home Assistant's home location by default.",
@@ -78,7 +96,10 @@
           "altitude_band": "Which heights above the ground matter. An area starting above the band does not change the status. Heights above sea level use Home Assistant's elevation setting.",
           "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off.",
           "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
-          "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json."
+          "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json.",
+          "birds": "Show birds that people have reported within the radius, from laji.fi (Finnish Biodiversity Information Facility). Needs a free access token.",
+          "laji_token": "Order one free at {laji_url} with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
+          "bird_days": "How many days of observations to show, 1–30."
         }
       }
     },
@@ -88,7 +109,10 @@
       "no_zone_types": "Choose at least one area type.",
       "no_sources": "Choose at least one data source.",
       "already_configured": "This place already has airspace monitoring.",
-      "invalid_receiver_url": "Enter the receiver's aircraft.json address, starting with http:// or https://."
+      "invalid_receiver_url": "Enter the receiver's aircraft.json address, starting with http:// or https://.",
+      "token_required": "Bird observations need a laji.fi access token.",
+      "invalid_token": "laji.fi did not accept the access token. Check it, or order a new one.",
+      "cannot_connect": "Could not reach laji.fi. Try again in a moment."
     }
   },
   "selector": {
@@ -163,6 +187,13 @@
       },
       "nearest_aircraft": {
         "name": "Nearest aircraft"
+      },
+      "bird_observations": {
+        "name": "Bird observations nearby",
+        "unit_of_measurement": "observations"
+      },
+      "latest_bird": {
+        "name": "Latest bird observation"
       }
     }
   },
@@ -172,6 +203,12 @@
     },
     "aircraft_failed": {
       "message": "Couldn't read aircraft positions ({error})."
+    },
+    "birds_failed": {
+      "message": "Could not read bird observations from laji.fi: {error}"
+    },
+    "bird_token_refused": {
+      "message": "laji.fi refused the access token. Enter a valid one in Configure."
     }
   }
 }

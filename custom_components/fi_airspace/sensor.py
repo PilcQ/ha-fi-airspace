@@ -19,9 +19,12 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .aircraft import KIND_HELICOPTER, aircraft_attributes
 from .aircraft_coordinator import AircraftCoordinator, AircraftView
+from .bird_coordinator import BirdCoordinator, BirdView
+from .birds import MAX_LISTED_OBSERVATIONS, observation_attributes, species_attributes
 from .const import (
     AIRCRAFT_ADSBFI,
     AIRCRAFT_ATTRIBUTION,
+    BIRD_ATTRIBUTION,
     RECEIVER_ATTRIBUTION,
     STATUS_CAUTION,
     STATUS_FREE,
@@ -151,6 +154,42 @@ AIRCRAFT_SENSORS: tuple[AircraftSensorDescription, ...] = (
 )
 
 
+@dataclass(frozen=True, kw_only=True)
+class BirdSensorDescription(SensorEntityDescription):
+    value: Callable[[BirdView, BirdCoordinator], Any]
+    attributes: Callable[[BirdView, BirdCoordinator], dict[str, Any]] | None = None
+    unrecorded: frozenset[str] = frozenset()
+
+
+def _latest_bird_attrs(view: BirdView, c: BirdCoordinator) -> dict[str, Any]:
+    return {} if view.latest is None else observation_attributes(view.latest, c.language)
+
+
+BIRD_SENSORS: tuple[BirdSensorDescription, ...] = (
+    BirdSensorDescription(
+        key="bird_observations",
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda v, _c: len(v.observations),
+        attributes=lambda v, c: {
+            "species_count": len(v.species),
+            "species": [species_attributes(s, c.language) for s in v.species],
+            "observations": [observation_attributes(o, c.language) for o in v.observations[:MAX_LISTED_OBSERVATIONS]],
+            "listed": min(len(v.observations), MAX_LISTED_OBSERVATIONS),
+            "days": c.days,
+            "center": [c.center[0], c.center[1]],
+            "radius_km": c.radius_km,
+        },
+        unrecorded=frozenset({"species", "observations", "listed", "days", "center", "radius_km"}),
+    ),
+    BirdSensorDescription(
+        key="latest_bird",
+        value=lambda v, c: v.latest.name(c.language) if v.latest else None,
+        attributes=_latest_bird_attrs,
+        unrecorded=frozenset({"id", "taxon", "lat", "lon", "bearing", "accuracy_m", "license"}),
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: FiAirspaceConfigEntry,
@@ -160,6 +199,8 @@ async def async_setup_entry(
     entities: list[SensorEntity] = [FiAirspaceSensor(coordinator, d) for d in SENSORS]
     if coordinator.aircraft is not None:
         entities.extend(AircraftSensor(coordinator.aircraft, d) for d in AIRCRAFT_SENSORS)
+    if coordinator.birds is not None:
+        entities.extend(BirdSensor(coordinator.birds, d) for d in BIRD_SENSORS)
     async_add_entities(entities)
 
 
@@ -196,6 +237,28 @@ class AircraftSensor(LocationEntity[AircraftCoordinator], SensorEntity):
         if self.coordinator.data is None:
             return None
         return self.entity_description.value(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self.entity_description.attributes is None or self.coordinator.data is None:
+            return None
+        return self.entity_description.attributes(self.coordinator.data, self.coordinator)
+
+
+class BirdSensor(LocationEntity[BirdCoordinator], SensorEntity):
+    entity_description: BirdSensorDescription
+    _attr_attribution = BIRD_ATTRIBUTION
+
+    def __init__(self, coordinator: BirdCoordinator, description: BirdSensorDescription) -> None:
+        super().__init__(coordinator, description.key, "sensor")
+        self.entity_description = description
+        self._unrecorded_attributes = description.unrecorded
+
+    @property
+    def native_value(self) -> str | int | None:
+        if self.coordinator.data is None:
+            return None
+        return self.entity_description.value(self.coordinator.data, self.coordinator)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:

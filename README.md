@@ -14,9 +14,9 @@
 
 Can I fly my drone here today? Follow the drone zones, prohibited, restricted and danger areas and NOTAM restrictions around your home or cottage in Finland. The integration combines Traficom's UAS geographical zones with the NOTAMs and the AIP that Fintraffic ANS publishes at ais.fi, and tells you whether the airspace at your place is **free**, needs **caution** or is **restricted**, with a map card of the areas near you. Aircraft and helicopters flying nearby are on the map too, coloured by altitude, with their recent track and planned route. No API key needed.
 
-<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-fi-airspace/main/images/card.png" alt="Map card with drone zones, restricted areas and nearby aircraft coloured by altitude" width="480"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-fi-airspace/main/images/card.png" alt="Map card with drone zones, restricted areas, nearby aircraft coloured by altitude and bird observations" width="480"></p>
 
-> 🇫🇮 **Suomeksi:** Voiko tänään lennättää? Integraatio seuraa kotisi tai mökkisi ympärillä olevia UAS-ilmatilavyöhykkeitä, kielto-, rajoitus- ja vaara-alueita sekä NOTAM-rajoituksia. Tiedot tulevat Traficomin UAS-vyöhykkeistä ja Fintraffic ANS:n (ais.fi) NOTAMeista ja AIP:stä. Tila on **vapaa**, **huomio** tai **rajoitettu**, ja mukana tulee karttakortti lähialueen alueista. Kartalla näkyvät myös lähellä lentävät lentokoneet ja helikopterit korkeuden mukaan väritettyinä, kuljettu reitti ja suunniteltu lentoreitti (adsb.fi tai oma ADS-B-vastaanotin). API-avainta ei tarvita. Käyttöliittymä on suomeksi ja englanniksi, kortti myös ruotsiksi.
+> 🇫🇮 **Suomeksi:** Voiko tänään lennättää? Integraatio seuraa kotisi tai mökkisi ympärillä olevia UAS-ilmatilavyöhykkeitä, kielto-, rajoitus- ja vaara-alueita sekä NOTAM-rajoituksia. Tiedot tulevat Traficomin UAS-vyöhykkeistä ja Fintraffic ANS:n (ais.fi) NOTAMeista ja AIP:stä. Tila on **vapaa**, **huomio** tai **rajoitettu**, ja mukana tulee karttakortti lähialueen alueista. Kartalla näkyvät myös lähellä lentävät lentokoneet ja helikopterit korkeuden mukaan väritettyinä, kuljettu reitti ja suunniteltu lentoreitti (adsb.fi tai oma ADS-B-vastaanotin). Halutessasi kartalle tulevat myös lähialueen tuoreet lintuhavainnot laji.fi:stä (vaatii maksuttoman laji.fi-avaimen). Muuhun API-avainta ei tarvita. Käyttöliittymä on suomeksi ja englanniksi, kortti myös ruotsiksi.
 
 > ⚠️ **For guidance only.** This is not an official flight planning service. Always check the [Fintraffic Sky](https://sky.fintraffic.fi/) map and Traficom's [where flying is prohibited](https://traficom.fi/en/unmanned-aviation/where-flying-prohibited) before you fly.
 
@@ -30,10 +30,11 @@ Can I fly my drone here today? Follow the drone zones, prohibited, restricted an
 - **Aircraft and helicopters nearby** from the open [adsb.fi](https://adsb.fi) network or your own ADS-B receiver: how many there are, the nearest one, and each one's type, registration, altitude, speed and distance.
 - **Flight tracks and routes:** the last 15 minutes of each aircraft's track, coloured by altitude, and the planned departure and destination airport where public route data knows the flight.
 - **`fi_airspace_aircraft_nearby` event** when a new aircraft enters the radius, for helicopter and low-flight notifications.
+- **Bird observations nearby** (optional) from [laji.fi](https://laji.fi), the Finnish Biodiversity Information Facility: recent bird observations within the radius on the map and in a list by species, and a **`fi_airspace_bird_species` event** when a species not seen in the chosen days turns up. Needs a free laji.fi access token.
 - **Height bands:** drone (0–120 m above ground), low airspace (0–500 m) or all heights. Areas that start above your band do not change the status.
 - **Several locations**, for example *Koti* and *Mökki*, each with its own radius, area types and sensors. The sources are fetched once for all of them.
-- **Dashboard cards included:** a map card with the areas and aircraft, a list by distance with the NOTAM text and each aircraft's details, and a compact status card. They install and register themselves with the integration.
-- **Four blueprints** for notifications, and two ready dashboards.
+- **Dashboard cards included:** a map card with the areas, aircraft and birds, a list by distance with the NOTAM text and each aircraft's details, and a compact status card. They install and register themselves with the integration.
+- **Five blueprints** for notifications, and two ready dashboards.
 - **Languages:** Finnish and English (the cards also Swedish).
 
 ## Installation
@@ -67,6 +68,11 @@ Go to **Settings → Devices & services → Add integration** and search for **S
 | Data sources | Fintraffic ANS (NOTAMs and AIP) and Traficom (UAS zones). Nothing is fetched from a source turned off. | Both |
 | Aircraft and helicopters | adsb.fi (open network, every 15 s), your own receiver (every 5 s) or off. Aircraft within the radius are shown. | adsb.fi |
 | Your receiver's address | Only for your own receiver: the address of its `aircraft.json` (readsb, dump1090-fa, tar1090), such as `http://192.168.1.20:8080/data/aircraft.json`. | |
+| Bird observations | Show recent bird observations from laji.fi within the radius. Updated every 30 minutes. | Off |
+| laji.fi access token | Needed for bird observations. It is checked when you save. | |
+| Days of bird observations | How many days back observations are shown, 1–30. | 7 |
+
+**Getting a laji.fi access token.** It is free. Open [api.laji.fi](https://api.laji.fi/), choose **Get API access token** (`POST /api-user`), enter your email address and send. The token arrives by email; paste it into the setting. The token is stored in Home Assistant only, sent to laji.fi in a request header and never shown in diagnostics or logs.
 
 Change the settings later in **Configure**, or move the location with **Reconfigure**. Entity ids and history are kept. Add another location by adding the integration again.
 
@@ -87,7 +93,10 @@ Entity ids of the first location are `…fi_airspace_<key>`, those of other loca
 | `sensor.fi_airspace_aircraft_count` | aircraft within the radius (not on the ground) | `helicopters`, `aircraft` (the 40 nearest with type, altitude, speed, route and track) |
 | `sensor.fi_airspace_nearest_aircraft` | callsign or registration of the nearest aircraft | `kind`, `type`, `registration`, `altitude_m`, `speed_kmh`, `distance_km`, `route` |
 
-The aircraft sensors are there when aircraft are turned on. When adsb.fi or your receiver cannot be reached, only they become unavailable.
+| `sensor.fi_airspace_bird_observations` | bird observations within the radius in the chosen days | `species_count`, `species` (by species: observations, individuals, latest), `observations` (the 100 latest with species, count, date, place, distance and licence), `days` |
+| `sensor.fi_airspace_latest_bird` | species of the latest observation, in Home Assistant's language | `scientific_name`, `taxon`, `count`, `date`, `municipality`, `distance_km`, `bearing`, `license` |
+
+The aircraft sensors are there when aircraft are turned on, and the bird sensors when bird observations are turned on. When adsb.fi, your receiver or laji.fi cannot be reached, only the sensors of that source become unavailable.
 
 The large attributes are left out of the recorder, so they do not grow your database.
 
@@ -125,10 +134,14 @@ Map card options (all optional; the visual editor has them too):
 | `aircraft_labels` | `auto` | names on the map: `auto` (up to 12 aircraft), `always` or `never` |
 | `show_aircraft_list` | `true` | the aircraft list under the map |
 | `aircraft_count` | `10` | aircraft in the list |
+| `show_birds` | `true` | bird observations on the map and the species list (when they are turned on in the integration) |
+| `bird_count` | `10` | species in the bird list |
 
 With a kind or altitude filter the list heading shows how many are shown of all within the radius, for example *1 / 5*. The aircraft options are under their own heading in the visual editor.
 
 On the map each aircraft points the way it flies and is coloured by altitude: red and orange low, green around 2 km, blue and violet at cruising level. Tap one to see its details and the planned route, drawn as a dashed line to the destination.
+
+Bird observations are small bird markers, darker green the newer they are. Tap one, or a species in the list, to highlight all observations of that species and see the latest ones with a link to the species on laji.fi.
 
 Two ready dashboards are in [`dashboards/`](dashboards): [`overview.yaml`](dashboards/overview.yaml) (status, a banner by state, map) and [`details.yaml`](dashboards/details.yaml) (all sensors, NOTAM texts and links to the official services). Paste one into a manual card or into **Edit dashboard → ⋮ → Raw configuration editor**.
 
@@ -160,9 +173,15 @@ A notification from the `fi_airspace_aircraft_nearby` event when a new aircraft 
 
 [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-fi-airspace%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffi_airspace%2Faircraft_nearby.yaml) · [aircraft_nearby.yaml](blueprints/automation/fi_airspace/aircraft_nearby.yaml)
 
+### New bird species nearby
+
+A notification from the `fi_airspace_bird_species` event when a bird species that was not among the observations of the chosen days is reported within a distance you set. You can limit it to species you name, in Finnish, Swedish, English or Latin, such as *merikotka* or *Haliaeetus albicilla*. The notification opens the species on laji.fi.
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-fi-airspace%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffi_airspace%2Fbird_species.yaml) · [bird_species.yaml](blueprints/automation/fi_airspace/bird_species.yaml)
+
 ### Plain YAML
 
-The same four automations as editable YAML are in [`automations/airspace_alerts.yaml`](automations/airspace_alerts.yaml). For example:
+The same automations as editable YAML are in [`automations/airspace_alerts.yaml`](automations/airspace_alerts.yaml). For example:
 
 ```yaml
 triggers:
@@ -189,9 +208,12 @@ actions:
 | Fintraffic ANS, eAIP | ENR 5.1 areas and AIP supplements | AIRAC cycle | daily |
 | [adsb.fi](https://adsb.fi) open data API | aircraft positions from a community ADS-B network | continuously | every 15 seconds, one request per location |
 | Your own ADS-B receiver | `aircraft.json` of readsb, dump1090-fa or tar1090 | every second | every 5 seconds |
+| [laji.fi](https://laji.fi) data warehouse API, Finnish Biodiversity Information Facility | bird observations reported by birdwatchers and researchers, with coordinates accurate to 1 km or better | the same day | every 30 minutes, one request per location |
 | [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) | flight routes and airports (CC0) | community maintained | when a new callsign appears, cached for a day |
 
 Aircraft data: [adsb.fi](https://adsb.fi). Its open data is free for personal, non-commercial use only. The routes are what airlines have flown under a callsign before, so a route that does not fit the aircraft's position is not shown.
+
+Bird observations: [laji.fi](https://laji.fi) / Finnish Biodiversity Information Facility (FinBIF). Each observation carries its own licence, CC BY 4.0 or CC BY-NC 4.0, shown in its `license` attribute; credit laji.fi when you share them. Observer names are not fetched. Sensitive species are coarsened or hidden by laji.fi itself, and observations less accurate than 1 km are left out.
 
 Details of the endpoints are in [docs/sources.md](docs/sources.md). The NOTAM and AIP parsing is based on [jesmak/finnish_airspace](https://github.com/jesmak/finnish_airspace) (MIT), see [NOTICE](NOTICE).
 
@@ -202,6 +224,7 @@ Details of the endpoints are in [docs/sources.md](docs/sources.md). The NOTAM an
 - **Heights look wrong.** Heights above sea level are compared with Home Assistant's elevation (**Settings → System → General**).
 - **No aircraft are shown.** `sensor.fi_airspace_aircraft_count` is unavailable when adsb.fi or your receiver cannot be reached. Aircraft on the ground and positions older than a minute are left out. With your own receiver, open the `aircraft.json` address in a browser on the same network to check it.
 - **An aircraft has no route.** Not every callsign is in the public route data, and private and military flights usually are not.
+- **No bird observations.** `sensor.fi_airspace_bird_observations` is unavailable when laji.fi cannot be reached. If laji.fi refuses the token, the log says so: enter a new token in **Configure**. In winter and in sparsely watched places there can simply be few observations; try more days or a larger radius.
 - **The card is not found.** Clear the browser cache or reload the page after updating.
 
 When you [report a problem](https://github.com/PilcQ/ha-fi-airspace/issues), attach the diagnostics file: **Settings → Devices & services → Suomen ilmatila → ⋮ → Download diagnostics**. Your location is removed from it.

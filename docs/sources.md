@@ -58,6 +58,17 @@ State-border stretches (EFR100, EFD400) use the National Land Survey of Finland'
 
 Normalisation: altitude from barometric feet to metres (`ground` → on the ground, left out by default), speed from knots to km/h, vertical rate from ft/min to m/s, emitter category A1–A7/B1–B7 to plane, helicopter, glider, balloon, ultralight or drone (with known helicopter type designators when the category is missing). Surface vehicles (C*) are skipped. Positions older than 60 s are dropped. Tracks are kept in memory for 15 minutes, at most 60 points per aircraft.
 
+## 3b. Bird observations – laji.fi
+
+| | |
+| --- | --- |
+| Adapter | `adapters/laji.py`, parsing in `birds.py`, coordinator `bird_coordinator.py` (every 30 minutes) |
+| Endpoint | `https://api.laji.fi/warehouse/query/unit/list` with `informalTaxonGroupId=MVL.1` (birds), `wgs84CenterPoint=latMin:latMax:lonMin:lonMax:WGS84` (the radius's bounding box), `time=-{days-1}/0`, `coordinateAccuracyMax=1000`, `orderBy=gathering.eventDate.begin DESC`, `pageSize=500` and only the fields used (`selected=`). Rows outside the circle are dropped after the query. |
+| Access | A personal access token (`POST /api-user` with an email address, sent by email), in the `Authorization: Bearer` header. The config flow checks it with `GET /api-user`, which sends no location. 401/403 → the token was refused. |
+| Data | Observations from the FinBIF data warehouse (Tiira, Vihko, iNaturalist Finland and others), usually the same day. Sensitive species are coarsened or hidden by laji.fi. Observer names (`gathering.team`) are never requested. |
+| Licence | Per record, CC BY 4.0 or CC BY-NC 4.0 (`document.licenseId`); attribution "laji.fi / Finnish Biodiversity Information Facility" on the sensors and the card. |
+| Left out | satelliitti.laji.fi (GPS-tagged birds): its map uses internal, undocumented endpoints and has had no new tagging since 2022. |
+
 ## 4. AUP/UUP (Eurocontrol)
 
 Daily activations of reservable areas (TSA/TRA) are published through Eurocontrol NM B2B, which needs a contract and a certificate. Not used. The NOTAM bulletin carries the activations that matter on the ground.

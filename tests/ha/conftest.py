@@ -8,7 +8,7 @@ import re
 
 import pytest
 
-from custom_components.fi_airspace.adapters import adsb
+from custom_components.fi_airspace.adapters import adsb, laji
 from custom_components.fi_airspace.adapters.ais.polling import BULLETIN_URL, ENR_5_1_URL
 from custom_components.fi_airspace.adapters.traficom_uas import URL as UAS_URL
 
@@ -18,6 +18,8 @@ from ..conftest import FIXTURES
 EFHK = (60.3179, 24.9496)
 ADSBFI = re.compile(r"https://opendata\.adsb\.fi/api/v3/lat/.*")
 STANDING = FIXTURES / "standing_data"
+LAJI_UNITS = re.compile(re.escape(laji.UNITS_URL) + ".*")
+LAJI_USER = re.compile(re.escape(laji.USER_URL) + ".*")
 
 
 @pytest.fixture(autouse=True)
@@ -56,6 +58,8 @@ def sources(aioclient_mock) -> Generator:
             f"{base}/airports/schema-01/{prefix[0]}/{prefix}.csv", text=(STANDING / f"{prefix}.csv").read_text("utf-8")
         )
     aioclient_mock.get(re.compile(re.escape(base) + ".*"), status=404)
+    aioclient_mock.get(LAJI_UNITS, content=(FIXTURES / "laji_birds.json").read_bytes())
+    aioclient_mock.get(LAJI_USER, json={"email": "x"})
     yield aioclient_mock
 
 

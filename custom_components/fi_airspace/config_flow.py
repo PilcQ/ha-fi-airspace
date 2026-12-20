@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
+import aiohttp
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_NAME
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     LocationSelector,
     LocationSelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -19,27 +26,36 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
+from .adapters.laji import check_token
 from .const import (
     AIRCRAFT_RECEIVER,
     AIRCRAFT_SOURCE_OPTIONS,
     ALTITUDE_BANDS,
     CONF_AIRCRAFT_SOURCE,
     CONF_ALTITUDE_BAND,
+    CONF_BIRD_DAYS,
+    CONF_BIRDS,
+    CONF_LAJI_TOKEN,
     CONF_RADIUS,
     CONF_RECEIVER_URL,
     CONF_SOURCES,
     CONF_ZONE_TYPES,
     DEFAULT_AIRCRAFT_SOURCE,
     DEFAULT_ALTITUDE_BAND,
+    DEFAULT_BIRD_DAYS,
     DEFAULT_RADIUS_KM,
     DEFAULT_ZONE_TYPES,
     DOMAIN,
+    MAX_BIRD_DAYS,
     MAX_RADIUS_KM,
+    MIN_BIRD_DAYS,
     MIN_RADIUS_KM,
     SOURCE_OPTIONS,
     ZONE_TYPE_OPTIONS,
 )
 from .coordinator import FiAirspaceConfigEntry
+
+_LOGGER = logging.getLogger(__name__)
 
 # Finland with a margin: the sources cover the Helsinki FIR only.
 LAT_RANGE = (59.0, 70.5)
@@ -93,6 +109,15 @@ def _schema(defaults: dict[str, Any], *, with_name: bool) -> vol.Schema:
             vol.Optional(
                 CONF_RECEIVER_URL, description={"suggested_value": defaults.get(CONF_RECEIVER_URL) or None}
             ): TextSelector(TextSelectorConfig(type=TextSelectorType.URL)),
+            vol.Required(CONF_BIRDS, default=defaults[CONF_BIRDS]): BooleanSelector(),
+            vol.Optional(
+                CONF_LAJI_TOKEN, description={"suggested_value": defaults.get(CONF_LAJI_TOKEN) or None}
+            ): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+            vol.Required(CONF_BIRD_DAYS, default=defaults[CONF_BIRD_DAYS]): NumberSelector(
+                NumberSelectorConfig(
+                    min=MIN_BIRD_DAYS, max=MAX_BIRD_DAYS, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="d"
+                )
+            ),
         }
     )
     return vol.Schema(fields)
@@ -117,6 +142,10 @@ def _options(user_input: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]
     receiver = str(user_input.get(CONF_RECEIVER_URL) or "").strip()
     if aircraft == AIRCRAFT_RECEIVER and not receiver.lower().startswith(("http://", "https://")):
         errors[CONF_RECEIVER_URL] = "invalid_receiver_url"
+    birds = bool(user_input.get(CONF_BIRDS, False))
+    token = str(user_input.get(CONF_LAJI_TOKEN) or "").strip()
+    if birds and not token:
+        errors[CONF_LAJI_TOKEN] = "token_required"
     return (
         {
             CONF_LATITUDE: round(lat, 5),
@@ -127,6 +156,9 @@ def _options(user_input: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]
             CONF_SOURCES: list(user_input.get(CONF_SOURCES, [])),
             CONF_AIRCRAFT_SOURCE: aircraft,
             CONF_RECEIVER_URL: receiver,
+            CONF_BIRDS: birds,
+            CONF_LAJI_TOKEN: token,
+            CONF_BIRD_DAYS: int(user_input.get(CONF_BIRD_DAYS, DEFAULT_BIRD_DAYS)),
         },
         errors,
     )
@@ -143,12 +175,31 @@ def _defaults(hass: HomeAssistant) -> dict[str, Any]:
         CONF_SOURCES: list(SOURCE_OPTIONS),
         CONF_AIRCRAFT_SOURCE: DEFAULT_AIRCRAFT_SOURCE,
         CONF_RECEIVER_URL: "",
+        CONF_BIRDS: False,
+        CONF_LAJI_TOKEN: "",
+        CONF_BIRD_DAYS: DEFAULT_BIRD_DAYS,
     }
+
+
+async def _check_birds(hass: HomeAssistant, options: dict[str, Any], errors: dict[str, str]) -> None:
+    """Ask laji.fi whether the token works, when birds are on and the form is otherwise valid."""
+    if errors or not options[CONF_BIRDS]:
+        return
+    try:
+        if not await check_token(async_get_clientsession(hass), options[CONF_LAJI_TOKEN]):
+            errors[CONF_LAJI_TOKEN] = "invalid_token"
+    except (aiohttp.ClientError, TimeoutError) as err:
+        _LOGGER.debug("laji.fi token check failed: %s", type(err).__name__)
+        errors[CONF_LAJI_TOKEN] = "cannot_connect"
 
 
 def _unique_id(options: dict[str, Any]) -> str:
     """One entry per place."""
     return f"{options[CONF_LATITUDE]:.3f},{options[CONF_LONGITUDE]:.3f}"
+
+
+# Kept out of the translations: hassfest refuses URLs in strings.
+PLACEHOLDERS = {"laji_url": "https://api.laji.fi/openapi"}
 
 
 class FiAirspaceConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -163,6 +214,7 @@ class FiAirspaceConfigFlow(ConfigFlow, domain=DOMAIN):
         defaults[CONF_NAME] = (self.hass.config.location_name or "Koti") if first else "Mökki"
         if user_input is not None:
             options, errors = _options(user_input)
+            await _check_birds(self.hass, options, errors)
             if not errors:
                 await self.async_set_unique_id(_unique_id(options))
                 self._abort_if_unique_id_configured()
@@ -170,7 +222,12 @@ class FiAirspaceConfigFlow(ConfigFlow, domain=DOMAIN):
                     title=str(user_input[CONF_NAME]).strip() or defaults[CONF_NAME], data={}, options=options
                 )
             defaults.update(options, **{CONF_NAME: user_input[CONF_NAME]})
-        return self.async_show_form(step_id="user", data_schema=_schema(defaults, with_name=True), errors=errors)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=_schema(defaults, with_name=True),
+            errors=errors,
+            description_placeholders=PLACEHOLDERS,
+        )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Rename or move a location. Entities keep their ids and history: their unique ids use the entry id."""
@@ -179,6 +236,7 @@ class FiAirspaceConfigFlow(ConfigFlow, domain=DOMAIN):
         defaults = _defaults(self.hass) | {**entry.options, CONF_NAME: entry.title}
         if user_input is not None:
             options, errors = _options(user_input)
+            await _check_birds(self.hass, options, errors)
             if not errors:
                 unique_id = _unique_id(options)
                 if unique_id != entry.unique_id and any(
@@ -193,7 +251,12 @@ class FiAirspaceConfigFlow(ConfigFlow, domain=DOMAIN):
                     self.hass.config_entries.async_schedule_reload(entry.entry_id)
                 return self.async_abort(reason="reconfigure_successful")
             defaults.update(options, **{CONF_NAME: user_input[CONF_NAME]})
-        return self.async_show_form(step_id="reconfigure", data_schema=_schema(defaults, with_name=True), errors=errors)
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=_schema(defaults, with_name=True),
+            errors=errors,
+            description_placeholders=PLACEHOLDERS,
+        )
 
     @staticmethod
     @callback
@@ -209,6 +272,7 @@ class FiAirspaceOptionsFlow(OptionsFlow):
         defaults = _defaults(self.hass) | dict(self.config_entry.options)
         if user_input is not None:
             options, errors = _options(user_input)
+            await _check_birds(self.hass, options, errors)
             entry = self.config_entry
             unique_id = _unique_id(options)
             if not errors and any(
@@ -222,4 +286,9 @@ class FiAirspaceOptionsFlow(OptionsFlow):
                 self.hass.config_entries.async_update_entry(entry, unique_id=unique_id, options=options)
                 return self.async_create_entry(data=options)
             defaults.update(options)
-        return self.async_show_form(step_id="init", data_schema=_schema(defaults, with_name=False), errors=errors)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=_schema(defaults, with_name=False),
+            errors=errors,
+            description_placeholders=PLACEHOLDERS,
+        )

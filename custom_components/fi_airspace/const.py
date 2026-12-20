@@ -63,3 +63,14 @@ AIRCRAFT_ATTRIBUTION: Final = "adsb.fi (https://adsb.fi), reitit: Virtual Radar 
 RECEIVER_ATTRIBUTION: Final = "Oma ADS-B-vastaanotin, reitit: Virtual Radar Server standing data (CC0)"
 STORAGE_VERSION: Final = 1
 STORAGE_KEY: Final = f"{DOMAIN}.sources"
+
+# Bird observations from laji.fi.
+CONF_BIRDS: Final = "birds"
+CONF_LAJI_TOKEN: Final = "laji_token"
+CONF_BIRD_DAYS: Final = "bird_days"
+DEFAULT_BIRD_DAYS: Final = 7
+MIN_BIRD_DAYS: Final = 1
+MAX_BIRD_DAYS: Final = 30
+BIRD_INTERVAL: Final = timedelta(minutes=30)
+BIRD_ATTRIBUTION: Final = "Lintuhavainnot: laji.fi / Suomen Lajitietokeskus (CC BY 4.0, CC BY-NC 4.0)"
+EVENT_BIRD_SPECIES: Final = f"{DOMAIN}_bird_species"

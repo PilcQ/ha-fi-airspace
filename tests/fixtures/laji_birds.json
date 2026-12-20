@@ -1,0 +1,2228 @@
+{
+ "_note": "Trimmed laji.fi warehouse /warehouse/query/unit/list response, central Helsinki 10 km, 7 days to 20.12.2026. Only CC BY 4.0 records kept (source: laji.fi / Finnish Biodiversity Information Facility).",
+ "currentPage": 1,
+ "pageSize": 60,
+ "total": 60,
+ "results": [
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36573",
+      "scientificName": "Passer domesticus",
+      "vernacularName": {
+       "fi": "varpunen",
+       "sv": "gråsparv",
+       "en": "House Sparrow"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629105#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.24482,
+      "lon": 24.989285
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-20"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.26373",
+      "scientificName": "Anas platyrhynchos",
+      "vernacularName": {
+       "fi": "sinisorsa",
+       "sv": "gräsand",
+       "en": "Mallard"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629108#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.24801,
+      "lon": 25.02489
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-20"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34567",
+      "scientificName": "Parus major",
+      "vernacularName": {
+       "fi": "talitiainen",
+       "sv": "talgoxe",
+       "en": "Great Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629110#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.248076,
+      "lon": 25.026279
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-20"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.37122",
+      "scientificName": "Pica pica",
+      "vernacularName": {
+       "fi": "harakka",
+       "sv": "skata",
+       "en": "Eurasian Magpie"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629111#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.248082,
+      "lon": 25.026109
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-20"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34574",
+      "scientificName": "Cyanistes caeruleus",
+      "vernacularName": {
+       "fi": "sinitiainen",
+       "sv": "blåmes",
+       "en": "Eurasian Blue Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629112#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.248023,
+      "lon": 25.025815
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-20"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.33106",
+      "scientificName": "Turdus merula",
+      "vernacularName": {
+       "fi": "mustarastas",
+       "sv": "koltrast",
+       "en": "Common Blackbird"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629114#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.247819,
+      "lon": 25.029382
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-20"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36366",
+      "scientificName": "Pyrrhula pyrrhula",
+      "vernacularName": {
+       "fi": "punatulkku",
+       "sv": "domherre",
+       "en": "Eurasian Bullfinch"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629116#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.242125,
+      "lon": 25.005399
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-20"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 2
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34567",
+      "scientificName": "Parus major",
+      "vernacularName": {
+       "fi": "talitiainen",
+       "sv": "talgoxe",
+       "en": "Great Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628980#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.248127,
+      "lon": 24.978253
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 2
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34574",
+      "scientificName": "Cyanistes caeruleus",
+      "vernacularName": {
+       "fi": "sinitiainen",
+       "sv": "blåmes",
+       "en": "Eurasian Blue Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628981#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.248161,
+      "lon": 24.978262
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.33106",
+      "scientificName": "Turdus merula",
+      "vernacularName": {
+       "fi": "mustarastas",
+       "sv": "koltrast",
+       "en": "Common Blackbird"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628982#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.248189,
+      "lon": 24.978242
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 140
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36308",
+      "scientificName": "Acanthis flammea",
+      "vernacularName": {
+       "fi": "urpiainen",
+       "sv": "gråsiska",
+       "en": "Common Redpoll"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628985#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.249612,
+      "lon": 24.974131
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36306",
+      "scientificName": "Carduelis carduelis",
+      "vernacularName": {
+       "fi": "tikli",
+       "sv": "steglits",
+       "en": "European Goldfinch"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628986#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.249348,
+      "lon": 24.975646
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36589",
+      "scientificName": "Passer montanus",
+      "vernacularName": {
+       "fi": "pikkuvarpunen",
+       "sv": "pilfink",
+       "en": "Eurasian Tree Sparrow"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628989#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.252045,
+      "lon": 24.978469
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.73566",
+      "scientificName": "Corvus corone",
+      "vernacularName": {
+       "fi": "varis",
+       "sv": "kråka",
+       "en": "Carrion Crow"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628990#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.252099,
+      "lon": 24.978538
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36573",
+      "scientificName": "Passer domesticus",
+      "vernacularName": {
+       "fi": "varpunen",
+       "sv": "gråsparv",
+       "en": "House Sparrow"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628993#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.253224,
+      "lon": 24.978928
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.30443",
+      "scientificName": "Dendrocopos major",
+      "vernacularName": {
+       "fi": "käpytikka",
+       "sv": "större hackspett",
+       "en": "Great Spotted Woodpecker"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628994#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.253178,
+      "lon": 24.978979
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 5
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.26373",
+      "scientificName": "Anas platyrhynchos",
+      "vernacularName": {
+       "fi": "sinisorsa",
+       "sv": "gräsand",
+       "en": "Mallard"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628995#11"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.252066,
+      "lon": 24.977811
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36283",
+      "scientificName": "Chloris chloris",
+      "vernacularName": {
+       "fi": "viherpeippo",
+       "sv": "grönfink",
+       "en": "European Greenfinch"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628997#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.258031,
+      "lon": 24.977472
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36237",
+      "scientificName": "Fringilla coelebs",
+      "vernacularName": {
+       "fi": "peippo",
+       "sv": "bofink",
+       "en": "Common Chaffinch"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629002#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.257979,
+      "lon": 24.977406
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36366",
+      "scientificName": "Pyrrhula pyrrhula",
+      "vernacularName": {
+       "fi": "punatulkku",
+       "sv": "domherre",
+       "en": "Eurasian Bullfinch"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629009#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.25061,
+      "lon": 24.968921
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36237",
+      "scientificName": "Fringilla coelebs",
+      "vernacularName": {
+       "fi": "peippo",
+       "sv": "bofink",
+       "en": "Common Chaffinch"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629010#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.25061,
+      "lon": 24.968921
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.37122",
+      "scientificName": "Pica pica",
+      "vernacularName": {
+       "fi": "harakka",
+       "sv": "skata",
+       "en": "Eurasian Magpie"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629011#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.249537,
+      "lon": 24.973176
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.37142",
+      "scientificName": "Coloeus monedula",
+      "vernacularName": {
+       "fi": "naakka",
+       "sv": "kaja",
+       "en": "Western Jackdaw"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629012#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.249398,
+      "lon": 24.970706
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36573",
+      "scientificName": "Passer domesticus",
+      "vernacularName": {
+       "fi": "varpunen",
+       "sv": "gråsparv",
+       "en": "House Sparrow"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629022#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.242714,
+      "lon": 24.987487
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.33106",
+      "scientificName": "Turdus merula",
+      "vernacularName": {
+       "fi": "mustarastas",
+       "sv": "koltrast",
+       "en": "Common Blackbird"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2629023#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.244974,
+      "lon": 24.987325
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-19"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34574",
+      "scientificName": "Cyanistes caeruleus",
+      "vernacularName": {
+       "fi": "sinitiainen",
+       "sv": "blåmes",
+       "en": "Eurasian Blue Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#12"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.221408,
+      "lon": 24.997289
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 10
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.73566",
+      "scientificName": "Corvus corone",
+      "vernacularName": {
+       "fi": "varis",
+       "sv": "kråka",
+       "en": "Carrion Crow"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#15"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.222515,
+      "lon": 24.998126
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 100,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.33106",
+      "scientificName": "Turdus merula",
+      "vernacularName": {
+       "fi": "mustarastas",
+       "sv": "koltrast",
+       "en": "Common Blackbird"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#18"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.22176,
+      "lon": 24.994306
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 100,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34567",
+      "scientificName": "Parus major",
+      "vernacularName": {
+       "fi": "talitiainen",
+       "sv": "talgoxe",
+       "en": "Great Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#21"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.218584,
+      "lon": 24.991604
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.37122",
+      "scientificName": "Pica pica",
+      "vernacularName": {
+       "fi": "harakka",
+       "sv": "skata",
+       "en": "Eurasian Magpie"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#24"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.222473,
+      "lon": 24.998942
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 100,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34567",
+      "scientificName": "Parus major",
+      "vernacularName": {
+       "fi": "talitiainen",
+       "sv": "talgoxe",
+       "en": "Great Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#27"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.221554,
+      "lon": 24.998529
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34574",
+      "scientificName": "Cyanistes caeruleus",
+      "vernacularName": {
+       "fi": "sinitiainen",
+       "sv": "blåmes",
+       "en": "Eurasian Blue Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.209193,
+      "lon": 25.027502
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 2
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.37090",
+      "scientificName": "Garrulus glandarius",
+      "vernacularName": {
+       "fi": "närhi",
+       "sv": "nötskrika",
+       "en": "Eurasian Jay"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#30"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.218936,
+      "lon": 25.002847
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 12
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34567",
+      "scientificName": "Parus major",
+      "vernacularName": {
+       "fi": "talitiainen",
+       "sv": "talgoxe",
+       "en": "Great Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#33"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.219011,
+      "lon": 25.002974
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 3
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.33106",
+      "scientificName": "Turdus merula",
+      "vernacularName": {
+       "fi": "mustarastas",
+       "sv": "koltrast",
+       "en": "Common Blackbird"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#36"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.219043,
+      "lon": 25.003012
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 4
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34574",
+      "scientificName": "Cyanistes caeruleus",
+      "vernacularName": {
+       "fi": "sinitiainen",
+       "sv": "blåmes",
+       "en": "Eurasian Blue Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#39"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.219066,
+      "lon": 25.003053
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 2
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34574",
+      "scientificName": "Cyanistes caeruleus",
+      "vernacularName": {
+       "fi": "sinitiainen",
+       "sv": "blåmes",
+       "en": "Eurasian Blue Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#45"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.214949,
+      "lon": 25.010808
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.32696",
+      "scientificName": "Troglodytes troglodytes",
+      "vernacularName": {
+       "fi": "peukaloinen",
+       "sv": "gärdsmyg",
+       "en": "Eurasian Wren"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#6"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.221962,
+      "lon": 24.999371
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.33106",
+      "scientificName": "Turdus merula",
+      "vernacularName": {
+       "fi": "mustarastas",
+       "sv": "koltrast",
+       "en": "Common Blackbird"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628763#9"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.221461,
+      "lon": 24.998362
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 3
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34567",
+      "scientificName": "Parus major",
+      "vernacularName": {
+       "fi": "talitiainen",
+       "sv": "talgoxe",
+       "en": "Great Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628784#12"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.205344,
+      "lon": 25.03145
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 3
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.26373",
+      "scientificName": "Anas platyrhynchos",
+      "vernacularName": {
+       "fi": "sinisorsa",
+       "sv": "gräsand",
+       "en": "Mallard"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628784#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.204992,
+      "lon": 25.031996
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.33106",
+      "scientificName": "Turdus merula",
+      "vernacularName": {
+       "fi": "mustarastas",
+       "sv": "koltrast",
+       "en": "Common Blackbird"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628784#6"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.205344,
+      "lon": 25.031922
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34574",
+      "scientificName": "Cyanistes caeruleus",
+      "vernacularName": {
+       "fi": "sinitiainen",
+       "sv": "blåmes",
+       "en": "Eurasian Blue Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628784#9"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.205344,
+      "lon": 25.03145
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 2
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.73566",
+      "scientificName": "Corvus corone",
+      "vernacularName": {
+       "fi": "varis",
+       "sv": "kråka",
+       "en": "Carrion Crow"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628816#7"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.244566,
+      "lon": 24.987669
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34567",
+      "scientificName": "Parus major",
+      "vernacularName": {
+       "fi": "talitiainen",
+       "sv": "talgoxe",
+       "en": "Great Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628861#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.199644,
+      "lon": 24.987727
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34574",
+      "scientificName": "Cyanistes caeruleus",
+      "vernacularName": {
+       "fi": "sinitiainen",
+       "sv": "blåmes",
+       "en": "Eurasian Blue Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628862#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.219034,
+      "lon": 25.003044
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.32801",
+      "scientificName": "Erithacus rubecula",
+      "vernacularName": {
+       "fi": "punarinta",
+       "sv": "rödhake",
+       "en": "European Robin"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628863#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.219031,
+      "lon": 25.003038
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.33106",
+      "scientificName": "Turdus merula",
+      "vernacularName": {
+       "fi": "mustarastas",
+       "sv": "koltrast",
+       "en": "Common Blackbird"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628864#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.219042,
+      "lon": 25.003011
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.35146",
+      "scientificName": "Emberiza citrinella",
+      "vernacularName": {
+       "fi": "keltasirkku",
+       "sv": "gulsparv",
+       "en": "Yellowhammer"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628865#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.219051,
+      "lon": 25.003041
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.33954",
+      "scientificName": "Regulus regulus",
+      "vernacularName": {
+       "fi": "hippiäinen",
+       "sv": "kungsfågel",
+       "en": "Goldcrest"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628866#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.217779,
+      "lon": 25.007753
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.36366",
+      "scientificName": "Pyrrhula pyrrhula",
+      "vernacularName": {
+       "fi": "punatulkku",
+       "sv": "domherre",
+       "en": "Eurasian Bullfinch"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628867#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.221293,
+      "lon": 25.014546
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.73566",
+      "scientificName": "Corvus corone",
+      "vernacularName": {
+       "fi": "varis",
+       "sv": "kråka",
+       "en": "Carrion Crow"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628868#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.219045,
+      "lon": 25.003012
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.37178",
+      "scientificName": "Corvus corax",
+      "vernacularName": {
+       "fi": "korppi",
+       "sv": "korp",
+       "en": "Northern Raven"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628870#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.219156,
+      "lon": 25.00386
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-18"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 1,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 2
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34574",
+      "scientificName": "Cyanistes caeruleus",
+      "vernacularName": {
+       "fi": "sinitiainen",
+       "sv": "blåmes",
+       "en": "Eurasian Blue Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628250#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.20535,
+      "lon": 25.030892
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-17"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 2
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34567",
+      "scientificName": "Parus major",
+      "vernacularName": {
+       "fi": "talitiainen",
+       "sv": "talgoxe",
+       "en": "Great Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628250#6"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.205169,
+      "lon": 25.030677
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-17"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.33106",
+      "scientificName": "Turdus merula",
+      "vernacularName": {
+       "fi": "mustarastas",
+       "sv": "koltrast",
+       "en": "Common Blackbird"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2628250#9"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.20535,
+      "lon": 25.03072
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-17"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 8
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.27903",
+      "scientificName": "Columba livia",
+      "vernacularName": {
+       "fi": "kalliokyyhky",
+       "sv": "klippduva",
+       "en": "Rock Dove"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2627823#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.166899,
+      "lon": 24.769181
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-16"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 100,
+     "municipalityDisplayname": "Espoo"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.33106",
+      "scientificName": "Turdus merula",
+      "vernacularName": {
+       "fi": "mustarastas",
+       "sv": "koltrast",
+       "en": "Common Blackbird"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2627837#15"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.205053,
+      "lon": 25.030944
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-16"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34574",
+      "scientificName": "Cyanistes caeruleus",
+      "vernacularName": {
+       "fi": "sinitiainen",
+       "sv": "blåmes",
+       "en": "Eurasian Blue Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2627837#3"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.204529,
+      "lon": 25.031987
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-16"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 10,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  },
+  {
+   "unit": {
+    "interpretations": {
+     "individualCount": 1
+    },
+    "linkings": {
+     "taxon": {
+      "qname": "MX.34567",
+      "scientificName": "Parus major",
+      "vernacularName": {
+       "fi": "talitiainen",
+       "sv": "talgoxe",
+       "en": "Great Tit"
+      }
+     }
+    },
+    "unitId": "http://tun.fi/JX.2627837#6"
+   },
+   "gathering": {
+    "conversions": {
+     "wgs84CenterPoint": {
+      "lat": 60.204635,
+      "lon": 25.032781
+     }
+    },
+    "eventDate": {
+     "begin": "2026-12-16"
+    },
+    "interpretations": {
+     "coordinateAccuracy": 100,
+     "municipalityDisplayname": "Helsinki"
+    }
+   },
+   "document": {
+    "licenseId": "http://tun.fi/MY.intellectualRightsCC-BY"
+   }
+  }
+ ]
+}

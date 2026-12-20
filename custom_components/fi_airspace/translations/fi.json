@@ -11,7 +11,10 @@
           "altitude_band": "Korkeusalue",
           "sources": "Tietolähteet",
           "aircraft_source": "Lentokoneet ja helikopterit",
-          "receiver_url": "Oman vastaanottimen osoite"
+          "receiver_url": "Oman vastaanottimen osoite",
+          "birds": "Lintuhavainnot",
+          "laji_token": "laji.fi-avain",
+          "bird_days": "Havainnot viimeisiltä"
         },
         "data_description": {
           "name": "Sijainnin nimi, esimerkiksi Koti tai Mökki. Näkyy laitteen nimessä.",
@@ -20,7 +23,10 @@
           "altitude_band": "Mitkä korkeudet maanpinnasta kiinnostavat. Alue, joka alkaa valitun alueen yläpuolelta, ei vaikuta tilaan. Merenpinnasta annetut korkeudet lasketaan Home Assistantin korkeusasetuksen avulla.",
           "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään.",
           "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
-          "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json."
+          "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json.",
+          "birds": "Näytä säteellä ilmoitetut lintuhavainnot laji.fi:stä (Suomen Lajitietokeskus). Vaatii ilmaisen avaimen.",
+          "laji_token": "Tilaa ilmainen avain osoitteessa {laji_url} kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
+          "bird_days": "Montako päivää havaintoja näytetään, 1–30."
         }
       },
       "reconfigure": {
@@ -33,7 +39,10 @@
           "altitude_band": "Korkeusalue",
           "sources": "Tietolähteet",
           "aircraft_source": "Lentokoneet ja helikopterit",
-          "receiver_url": "Oman vastaanottimen osoite"
+          "receiver_url": "Oman vastaanottimen osoite",
+          "birds": "Lintuhavainnot",
+          "laji_token": "laji.fi-avain",
+          "bird_days": "Havainnot viimeisiltä"
         },
         "data_description": {
           "name": "Sijainnin nimi, esimerkiksi Koti tai Mökki. Näkyy laitteen nimessä.",
@@ -42,7 +51,10 @@
           "altitude_band": "Mitkä korkeudet maanpinnasta kiinnostavat. Alue, joka alkaa valitun alueen yläpuolelta, ei vaikuta tilaan. Merenpinnasta annetut korkeudet lasketaan Home Assistantin korkeusasetuksen avulla.",
           "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään.",
           "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
-          "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json."
+          "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json.",
+          "birds": "Näytä säteellä ilmoitetut lintuhavainnot laji.fi:stä (Suomen Lajitietokeskus). Vaatii ilmaisen avaimen.",
+          "laji_token": "Tilaa ilmainen avain osoitteessa {laji_url} kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
+          "bird_days": "Montako päivää havaintoja näytetään, 1–30."
         }
       }
     },
@@ -52,7 +64,10 @@
       "no_zone_types": "Valitse vähintään yksi aluetyyppi.",
       "no_sources": "Valitse vähintään yksi tietolähde.",
       "already_configured": "Tälle paikalle on jo asetettu ilmatilan seuranta.",
-      "invalid_receiver_url": "Anna vastaanottimen aircraft.json-osoite, joka alkaa http:// tai https://."
+      "invalid_receiver_url": "Anna vastaanottimen aircraft.json-osoite, joka alkaa http:// tai https://.",
+      "token_required": "Lintuhavainnot tarvitsevat laji.fi-avaimen.",
+      "invalid_token": "laji.fi ei hyväksynyt avainta. Tarkista se tai tilaa uusi.",
+      "cannot_connect": "laji.fi:hin ei saatu yhteyttä. Yritä hetken päästä uudelleen."
     },
     "abort": {
       "already_configured": "Tälle paikalle on jo asetettu ilmatilan seuranta.",
@@ -70,7 +85,10 @@
           "altitude_band": "Korkeusalue",
           "sources": "Tietolähteet",
           "aircraft_source": "Lentokoneet ja helikopterit",
-          "receiver_url": "Oman vastaanottimen osoite"
+          "receiver_url": "Oman vastaanottimen osoite",
+          "birds": "Lintuhavainnot",
+          "laji_token": "laji.fi-avain",
+          "bird_days": "Havainnot viimeisiltä"
         },
         "data_description": {
           "location": "Piste, jonka ympäriltä alueet haetaan, ja säde 1–100 km. Oletuksena Home Assistantin kotisijainti.",
@@ -78,7 +96,10 @@
           "altitude_band": "Mitkä korkeudet maanpinnasta kiinnostavat. Alue, joka alkaa valitun alueen yläpuolelta, ei vaikuta tilaan. Merenpinnasta annetut korkeudet lasketaan Home Assistantin korkeusasetuksen avulla.",
           "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään.",
           "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
-          "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json."
+          "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json.",
+          "birds": "Näytä säteellä ilmoitetut lintuhavainnot laji.fi:stä (Suomen Lajitietokeskus). Vaatii ilmaisen avaimen.",
+          "laji_token": "Tilaa ilmainen avain osoitteessa {laji_url} kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
+          "bird_days": "Montako päivää havaintoja näytetään, 1–30."
         }
       }
     },
@@ -88,7 +109,10 @@
       "no_zone_types": "Valitse vähintään yksi aluetyyppi.",
       "no_sources": "Valitse vähintään yksi tietolähde.",
       "already_configured": "Tälle paikalle on jo asetettu ilmatilan seuranta.",
-      "invalid_receiver_url": "Anna vastaanottimen aircraft.json-osoite, joka alkaa http:// tai https://."
+      "invalid_receiver_url": "Anna vastaanottimen aircraft.json-osoite, joka alkaa http:// tai https://.",
+      "token_required": "Lintuhavainnot tarvitsevat laji.fi-avaimen.",
+      "invalid_token": "laji.fi ei hyväksynyt avainta. Tarkista se tai tilaa uusi.",
+      "cannot_connect": "laji.fi:hin ei saatu yhteyttä. Yritä hetken päästä uudelleen."
     }
   },
   "selector": {
@@ -163,6 +187,13 @@
       },
       "nearest_aircraft": {
         "name": "Lähin lentokone"
+      },
+      "bird_observations": {
+        "name": "Lintuhavainnot lähellä",
+        "unit_of_measurement": "havaintoa"
+      },
+      "latest_bird": {
+        "name": "Uusin lintuhavainto"
       }
     }
   },
@@ -172,6 +203,12 @@
     },
     "aircraft_failed": {
       "message": "Lentokoneiden sijainteja ei saatu luettua ({error})."
+    },
+    "birds_failed": {
+      "message": "Lintuhavaintoja ei saatu laji.fi:stä: {error}"
+    },
+    "bird_token_refused": {
+      "message": "laji.fi hylkäsi avaimen. Anna toimiva avain Asetuksissa."
     }
   }
 }
