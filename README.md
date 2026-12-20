@@ -115,8 +115,18 @@ Map card options (all optional; the visual editor has them too):
 | `map_zoom` | fits the radius | |
 | `map_theme` | `auto` | `auto`, `light` or `dark` |
 | `tile_url` | OpenStreetMap | your own tile server |
-| `show_aircraft`, `show_trails` | `true` | aircraft on the map and in the list, and their tracks |
+| `show_zones` | `true` | the areas on the map |
+| `show_aircraft` | `true` | aircraft on the map and in the list |
+| `show_planes`, `show_helicopters`, `show_other_aircraft` | `true` | which kinds to show; *other* is gliders, balloons, ultralights and drones |
+| `aircraft_max_altitude` | all | show only aircraft below this many metres |
+| `show_trails` | `true` | flight tracks coloured by altitude |
+| `trail_minutes` | `15` | track length, 1–15 minutes |
+| `show_routes` | `true` | the selected aircraft's planned route |
+| `aircraft_labels` | `auto` | names on the map: `auto` (up to 12 aircraft), `always` or `never` |
+| `show_aircraft_list` | `true` | the aircraft list under the map |
 | `aircraft_count` | `10` | aircraft in the list |
+
+With a kind or altitude filter the list heading shows how many are shown of all within the radius, for example *1 / 5*. The aircraft options are under their own heading in the visual editor.
 
 On the map each aircraft points the way it flies and is coloured by altitude: red and orange low, green around 2 km, blue and violet at cruising level. Tap one to see its details and the planned route, drawn as a dashed line to the destination.
 
