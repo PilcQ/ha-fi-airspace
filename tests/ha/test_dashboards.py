@@ -73,7 +73,7 @@ async def test_markdown_renders(hass: HomeAssistant, content: str, states: dict)
 
 def test_ready_automations_use_current_syntax() -> None:
     automations = load_yaml(ROOT / "automations/airspace_alerts.yaml")
-    assert len(automations) == 4
+    assert len(automations) == 5
     for automation in automations:
         assert "triggers" in automation
         assert "actions" in automation

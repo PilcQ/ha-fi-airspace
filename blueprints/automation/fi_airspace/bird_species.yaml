@@ -1,0 +1,97 @@
+blueprint:
+  name: Ilmatila – uusi lintulaji lähellä / new bird species nearby
+  description: >-
+    Lähettää puhelimeen ilmoituksen, kun laji.fi:hin ilmoitetaan seuratun säteen sisältä laji,
+    jota ei ole havaittu siellä valitun ajan sisällä. Voit rajata lajit (esimerkiksi huuhkaja,
+    merikotka) ja etäisyyden. Tarvitsee integraation asetuksiin lintuhavainnot ja laji.fi-avaimen.
+
+
+    Sends a phone notification when laji.fi gets an observation, within the radius, of a species
+    not observed there in the chosen number of days. You can limit the species and the distance.
+    Needs bird observations and a laji.fi access token in the integration's settings.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/ha-fi-airspace/blob/main/blueprints/automation/fi_airspace/bird_species.yaml
+  homeassistant:
+    min_version: "2024.12.0"
+  input:
+    locations:
+      name: Sijainnit / Locations
+      description: Tyhjä = kaikki sijainnit. / Empty = all locations.
+      default: []
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: fi_airspace
+    species:
+      name: Lajit / Species
+      description: >-
+        Suomen-, ruotsin-, englannin- tai tieteellinen nimi, yksi kerrallaan. Tyhjä = kaikki lajit.
+        / Finnish, Swedish, English or scientific name, one at a time. Empty = all species.
+      default: []
+      selector:
+        text:
+          multiple: true
+    max_distance:
+      name: Enintään näin kaukana / Within this distance
+      default: 10
+      selector:
+        number:
+          min: 0.5
+          max: 100
+          step: 0.5
+          unit_of_measurement: km
+    notify_device:
+      name: Puhelin / Phone
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    title:
+      name: Otsikko / Title
+      default: "🐦 Uusi laji lähellä"
+      selector:
+        text: {}
+
+mode: queued
+max: 20
+max_exceeded: silent
+
+triggers:
+  - trigger: event
+    event_type: fi_airspace_bird_species
+
+variables:
+  locations: !input locations
+  species: !input species
+  max_distance: !input max_distance
+  # The device's identifier is the config entry id, the same as in the event.
+  entry_ids: >-
+    {{ locations | map('device_attr', 'identifiers') | select | map('list') | map('first') | map('last') | list }}
+  bird: "{{ trigger.event.data }}"
+  wanted: "{{ species | map('lower') | map('trim') | list }}"
+  names: >-
+    {{ (bird.names | default([]) + [bird.species, bird.scientific_name]) | select | map('lower') | list }}
+
+conditions:
+  - condition: template
+    value_template: "{{ not locations or bird.entry_id in entry_ids }}"
+  - condition: template
+    value_template: "{{ not wanted or (names | select('in', wanted) | list | count > 0) }}"
+  - condition: template
+    value_template: "{{ bird.distance_km | float(999) <= max_distance | float(0) }}"
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: !input title
+    message: >-
+      {{ bird.species }}{% if bird.scientific_name %} ({{ bird.scientific_name }}){% endif %}
+      {%- if bird.count %}, {{ bird.count }} yks.{% endif %},
+      {{ bird.distance_km | round(1) }} km {{ bird.location }}-sijainnista
+      {%- if bird.municipality %} ({{ bird.municipality }}){% endif %}, {{ bird.date }}.
+    data:
+      tag: "fi-airspace-bird-{{ bird.taxon }}"
+      url: "https://laji.fi/taxon/{{ bird.taxon }}"

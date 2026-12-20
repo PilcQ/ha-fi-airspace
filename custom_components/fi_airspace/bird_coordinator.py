@@ -96,6 +96,8 @@ class BirdCoordinator(DataUpdateCoordinator[BirdView]):
                 continue
             data = {"entry_id": entry.entry_id, "location": entry.title}
             data |= observation_attributes(s.observation, self.language)
-            data |= {"observations": s.observations}
+            o = s.observation
+            names = [n for n in (o.name_fi, o.name_sv, o.name_en, o.scientific) if n]
+            data |= {"observations": s.observations, "names": names}
             self.hass.bus.async_fire(EVENT_BIRD_SPECIES, data)
         self._species = taxa

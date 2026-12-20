@@ -87,3 +87,23 @@
           {{ trigger.event.data.altitude_m | round(-1) | int }} m, {{ trigger.event.data.distance_km | round(1) }} km päässä.
         data:
           url: "https://globe.adsb.fi/?icao={{ trigger.event.data.hex }}"
+
+- id: fi_airspace_bird_species_nearby
+  alias: "Ilmatila: uusi lintulaji alle 5 km päässä"
+  description: Ilmoitus, kun lähelle tulee lintulaji, jota ei ole nähty valittuina päivinä (laji.fi).
+  mode: queued
+  triggers:
+    - trigger: event
+      event_type: fi_airspace_bird_species
+  conditions:
+    - condition: template
+      value_template: "{{ trigger.event.data.distance_km | float(999) <= 5 }}"
+  actions:
+    - action: notify.mobile_app_puhelin
+      data:
+        title: "🐦 Uusi laji lähellä"
+        message: >-
+          {{ trigger.event.data.species }} ({{ trigger.event.data.scientific_name }}),
+          {{ trigger.event.data.distance_km | round(1) }} km päässä, {{ trigger.event.data.municipality }}.
+        data:
+          url: "https://laji.fi/taxon/{{ trigger.event.data.taxon }}"

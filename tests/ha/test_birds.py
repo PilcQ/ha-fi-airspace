@@ -74,6 +74,7 @@ async def test_new_species_event(hass: HomeAssistant, sources, at_time) -> None:
     assert [e.data["scientific_name"] for e in events] == ["Bubo bubo"]
     assert events[0].data["location"] == "Koti"
     assert events[0].data["observations"] == 1
+    assert events[0].data["names"] == ["huuhkaja", "berguv", "Eurasian Eagle-Owl", "Bubo bubo"]
 
 
 async def test_refused_token_makes_only_birds_unavailable(hass: HomeAssistant, sources, at_time) -> None:
