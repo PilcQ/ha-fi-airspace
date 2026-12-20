@@ -23,6 +23,7 @@ PARSERS = [
     "custom_components.fi_airspace.aircraft_coordinator.parse_payload",
     "custom_components.fi_airspace.adapters.adsb.parse_routes",
     "custom_components.fi_airspace.adapters.adsb.parse_airports",
+    "custom_components.fi_airspace.bird_coordinator.parse_payload",
 ]
 
 

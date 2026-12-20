@@ -6,6 +6,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .aircraft_coordinator import AircraftCoordinator
+from .bird_coordinator import BirdCoordinator
 from .const import AIRCRAFT_OFF, DOMAIN
 from .coordinator import FiAirspaceConfigEntry, FiAirspaceCoordinator
 from .frontend import async_register_card
@@ -22,6 +23,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: FiAirspaceConfigEntry) -
         coordinator.aircraft = AircraftCoordinator(hass, entry, s.aircraft_source, s.receiver_url, s.point, s.radius_km)
         # Aircraft that cannot be read make their sensors unavailable, never the whole location.
         await coordinator.aircraft.async_refresh()
+    if s.laji_token:
+        coordinator.birds = BirdCoordinator(hass, entry, s.laji_token, s.point, s.radius_km, s.bird_days)
+        # Birds that cannot be read make only their own sensors unavailable.
+        await coordinator.birds.async_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))

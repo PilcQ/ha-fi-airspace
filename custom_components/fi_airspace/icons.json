@@ -40,6 +40,12 @@
       },
       "nearest_aircraft": {
         "default": "mdi:airplane-marker"
+      },
+      "bird_observations": {
+        "default": "mdi:bird"
+      },
+      "latest_bird": {
+        "default": "mdi:binoculars"
       }
     }
   }
