@@ -120,7 +120,7 @@ Map card options (all optional; the visual editor has them too):
 | `title` | location name | |
 | `show_map`, `show_list`, `legend` | `true` | |
 | `list_count` | `20` | areas in the list |
-| `map_aspect_ratio` | `16:9` | |
+| `map_aspect_ratio` | `4:3` | map shape: `4:3`, `16:9`, `1:1`, `3:4` (tall) or `2:1` |
 | `map_zoom` | fits the radius | |
 | `map_theme` | `auto` | `auto`, `light` or `dark` |
 | `tile_url` | OpenStreetMap | your own tile server |

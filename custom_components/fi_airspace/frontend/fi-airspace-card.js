@@ -6,7 +6,7 @@
  * - custom:fi-airspace-status-card  a compact tile: free / caution / restricted and the nearest restriction
  */
 
-const CARD_VERSION = "0.3.0";
+const CARD_VERSION = "0.3.1";
 const DOMAIN = "fi_airspace";
 
 export const COLORS = {
@@ -1089,7 +1089,7 @@ class BaseCard extends HTMLElement {
 
 class FiAirspaceCard extends BaseCard {
   static defaults = {
-    show_map: true, show_list: true, list_count: 20, map_aspect_ratio: "16:9", map_theme: "auto", legend: true,
+    show_map: true, show_list: true, list_count: 20, map_aspect_ratio: "4:3", map_theme: "auto", legend: true,
     show_zones: true, show_aircraft: true, show_planes: true, show_helicopters: true, show_other_aircraft: true,
     show_trails: true, trail_minutes: 15, show_routes: true, aircraft_labels: "auto", show_aircraft_list: true, aircraft_count: 10,
     show_birds: true, bird_count: 10,
@@ -1161,8 +1161,8 @@ class FiAirspaceCard extends BaseCard {
     const show = this._config.show_map && Number.isFinite(data.lat) && Number.isFinite(data.lon);
     holder.hidden = !show;
     if (!show) return;
-    const [rw, rh] = String(this._config.map_aspect_ratio || "16:9").split(":").map(Number);
-    holder.style.aspectRatio = `${rw || 16} / ${rh || 9}`;
+    const [rw, rh] = String(this._config.map_aspect_ratio || "4:3").split(":").map(Number);
+    holder.style.aspectRatio = `${rw || 4} / ${rh || 3}`;
     if (!this._map) this._map = new AirspaceMap(holder, this);
     const theme = this._config.map_theme;
     const dark = theme === "dark" || (theme !== "light" && Boolean(this._hass.themes?.darkMode));
@@ -1417,7 +1417,7 @@ class FiAirspaceCardEditor extends HTMLElement {
       { name: "legend", selector: { boolean: {} } },
       { name: "show_list", selector: { boolean: {} } },
       { name: "list_count", selector: { number: { min: 1, max: 50, mode: "box" } } },
-      { name: "map_aspect_ratio", selector: { select: { mode: "dropdown", options: ["16:9", "4:3", "1:1", "2:1"] } } },
+      { name: "map_aspect_ratio", selector: { select: { mode: "dropdown", options: ["4:3", "16:9", "1:1", "3:4", "2:1"] } } },
       { name: "map_theme", selector: { select: { mode: "dropdown", options: ["auto", "light", "dark"] } } },
       { name: "map_zoom", selector: { number: { min: MIN_ZOOM, max: MAX_ZOOM, mode: "box" } } },
       { name: "tile_url", selector: { text: {} } },
