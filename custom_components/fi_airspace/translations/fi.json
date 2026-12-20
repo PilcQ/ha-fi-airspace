@@ -25,7 +25,7 @@
           "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
           "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json.",
           "birds": "Näytä säteellä ilmoitetut lintuhavainnot laji.fi:stä (Suomen Lajitietokeskus). Vaatii ilmaisen avaimen.",
-          "laji_token": "Tilaa ilmainen avain osoitteessa https://api.laji.fi/openapi kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
+          "laji_token": "Tilaa ilmainen avain osoitteessa {laji_url} kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
           "bird_days": "Montako päivää havaintoja näytetään, 1–30."
         }
       },
@@ -53,7 +53,7 @@
           "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
           "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json.",
           "birds": "Näytä säteellä ilmoitetut lintuhavainnot laji.fi:stä (Suomen Lajitietokeskus). Vaatii ilmaisen avaimen.",
-          "laji_token": "Tilaa ilmainen avain osoitteessa https://api.laji.fi/openapi kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
+          "laji_token": "Tilaa ilmainen avain osoitteessa {laji_url} kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
           "bird_days": "Montako päivää havaintoja näytetään, 1–30."
         }
       }
@@ -98,7 +98,7 @@
           "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
           "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json.",
           "birds": "Näytä säteellä ilmoitetut lintuhavainnot laji.fi:stä (Suomen Lajitietokeskus). Vaatii ilmaisen avaimen.",
-          "laji_token": "Tilaa ilmainen avain osoitteessa https://api.laji.fi/openapi kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
+          "laji_token": "Tilaa ilmainen avain osoitteessa {laji_url} kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
           "bird_days": "Montako päivää havaintoja näytetään, 1–30."
         }
       }

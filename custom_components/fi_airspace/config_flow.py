@@ -198,6 +198,10 @@ def _unique_id(options: dict[str, Any]) -> str:
     return f"{options[CONF_LATITUDE]:.3f},{options[CONF_LONGITUDE]:.3f}"
 
 
+# Kept out of the translations: hassfest refuses URLs in strings.
+PLACEHOLDERS = {"laji_url": "https://api.laji.fi/openapi"}
+
+
 class FiAirspaceConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up one location."""
 
@@ -218,7 +222,12 @@ class FiAirspaceConfigFlow(ConfigFlow, domain=DOMAIN):
                     title=str(user_input[CONF_NAME]).strip() or defaults[CONF_NAME], data={}, options=options
                 )
             defaults.update(options, **{CONF_NAME: user_input[CONF_NAME]})
-        return self.async_show_form(step_id="user", data_schema=_schema(defaults, with_name=True), errors=errors)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=_schema(defaults, with_name=True),
+            errors=errors,
+            description_placeholders=PLACEHOLDERS,
+        )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Rename or move a location. Entities keep their ids and history: their unique ids use the entry id."""
@@ -242,7 +251,12 @@ class FiAirspaceConfigFlow(ConfigFlow, domain=DOMAIN):
                     self.hass.config_entries.async_schedule_reload(entry.entry_id)
                 return self.async_abort(reason="reconfigure_successful")
             defaults.update(options, **{CONF_NAME: user_input[CONF_NAME]})
-        return self.async_show_form(step_id="reconfigure", data_schema=_schema(defaults, with_name=True), errors=errors)
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=_schema(defaults, with_name=True),
+            errors=errors,
+            description_placeholders=PLACEHOLDERS,
+        )
 
     @staticmethod
     @callback
@@ -272,4 +286,9 @@ class FiAirspaceOptionsFlow(OptionsFlow):
                 self.hass.config_entries.async_update_entry(entry, unique_id=unique_id, options=options)
                 return self.async_create_entry(data=options)
             defaults.update(options)
-        return self.async_show_form(step_id="init", data_schema=_schema(defaults, with_name=False), errors=errors)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=_schema(defaults, with_name=False),
+            errors=errors,
+            description_placeholders=PLACEHOLDERS,
+        )

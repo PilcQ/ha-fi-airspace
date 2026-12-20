@@ -25,7 +25,7 @@
           "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
           "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json.",
           "birds": "Show birds that people have reported within the radius, from laji.fi (Finnish Biodiversity Information Facility). Needs a free access token.",
-          "laji_token": "Order one free at https://api.laji.fi/openapi with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
+          "laji_token": "Order one free at {laji_url} with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
           "bird_days": "How many days of observations to show, 1–30."
         }
       },
@@ -53,7 +53,7 @@
           "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
           "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json.",
           "birds": "Show birds that people have reported within the radius, from laji.fi (Finnish Biodiversity Information Facility). Needs a free access token.",
-          "laji_token": "Order one free at https://api.laji.fi/openapi with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
+          "laji_token": "Order one free at {laji_url} with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
           "bird_days": "How many days of observations to show, 1–30."
         }
       }
@@ -98,7 +98,7 @@
           "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
           "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json.",
           "birds": "Show birds that people have reported within the radius, from laji.fi (Finnish Biodiversity Information Facility). Needs a free access token.",
-          "laji_token": "Order one free at https://api.laji.fi/openapi with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
+          "laji_token": "Order one free at {laji_url} with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
           "bird_days": "How many days of observations to show, 1–30."
         }
       }
