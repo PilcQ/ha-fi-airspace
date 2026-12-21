@@ -6,7 +6,7 @@
  * - custom:fi-airspace-status-card  a compact tile: free / caution / restricted and the nearest restriction
  */
 
-const CARD_VERSION = "0.3.2";
+const CARD_VERSION = "0.3.3";
 const DOMAIN = "fi_airspace";
 
 export const COLORS = {
@@ -1110,7 +1110,7 @@ class FiAirspaceCard extends BaseCard {
     show_zones: true, show_aircraft: true, show_planes: true, show_helicopters: true, show_other_aircraft: true,
     show_trails: true, trail_minutes: 15, show_routes: true, aircraft_labels: "auto", show_aircraft_list: true, aircraft_count: 10,
     show_birds: true, bird_count: 10,
-    zones_open: false, aircraft_open: true, birds_open: true,
+    zones_open: false, aircraft_open: false, birds_open: false,
   };
 
   static getConfigElement() {
@@ -1136,7 +1136,7 @@ class FiAirspaceCard extends BaseCard {
   }
 
   _isOpen(key) {
-    return this._open?.[key] ?? this._config[`${key}_open`] !== false;
+    return this._open?.[key] ?? this._config[`${key}_open`] === true;
   }
 
   _setOpen(key, open) {
