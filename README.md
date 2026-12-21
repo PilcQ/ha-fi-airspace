@@ -120,6 +120,7 @@ Map card options (all optional; the visual editor has them too):
 | `title` | location name | |
 | `show_map`, `show_list`, `legend` | `true` | |
 | `list_count` | `20` | areas in the list |
+| `zones_open` | `false` | areas list open when the page opens; tap the heading to open or close a list |
 | `map_aspect_ratio` | `4:3` | map shape: `4:3`, `16:9`, `1:1`, `3:4` (tall) or `2:1` |
 | `map_zoom` | fits the radius | |
 | `map_theme` | `auto` | `auto`, `light` or `dark` |
@@ -134,8 +135,10 @@ Map card options (all optional; the visual editor has them too):
 | `aircraft_labels` | `auto` | names on the map: `auto` (up to 12 aircraft), `always` or `never` |
 | `show_aircraft_list` | `true` | the aircraft list under the map |
 | `aircraft_count` | `10` | aircraft in the list |
+| `aircraft_open` | `true` | aircraft list open when the page opens |
 | `show_birds` | `true` | bird observations on the map and the species list (when they are turned on in the integration) |
 | `bird_count` | `10` | species in the bird list |
+| `birds_open` | `true` | bird list open when the page opens |
 
 With a kind or altitude filter the list heading shows how many are shown of all within the radius, for example *1 / 5*. The aircraft options are under their own heading in the visual editor.
 
