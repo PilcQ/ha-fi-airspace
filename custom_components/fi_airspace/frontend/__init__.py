@@ -25,15 +25,27 @@ def card_version() -> str:
 
 
 async def async_register_card(hass: HomeAssistant) -> None:
-    """Serve the cards and add them to every dashboard, once per Home Assistant run."""
+    """Serve the cards and add them to every dashboard, once per Home Assistant run.
+
+    Several locations start at the same time, so the flag is set before the first await:
+    otherwise a second location would register the same path again and fail to start.
+    """
     if hass.data.get(DATA_REGISTERED):
         return
     if hass.http is None or DATA_EXTRA_MODULE_URL not in hass.data:
         _LOGGER.debug("Frontend not loaded; dashboard cards not registered")
         return
+    hass.data[DATA_REGISTERED] = True
     path = str(Path(__file__).parent / CARD_FILE)
-    version = await hass.async_add_executor_job(card_version)
-    await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, path, False)])
+    try:
+        version = await hass.async_add_executor_job(card_version)
+        await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, path, False)])
+    except RuntimeError as err:
+        # The path is already served (for example after a reload); the card still works.
+        _LOGGER.debug("Card path already registered: %s", err)
+        return
+    except Exception:
+        hass.data.pop(DATA_REGISTERED, None)
+        raise
     # The version in the query string makes browsers fetch the new card after an update.
     add_extra_js_url(hass, f"{CARD_URL}?v={version}")
-    hass.data[DATA_REGISTERED] = True
