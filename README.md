@@ -76,16 +76,15 @@ Go to **Settings → Devices & services → Add integration** and search for **S
 > **Get your free laji.fi access token in 2 minutes**
 >
 > 1. Open **[api.laji.fi → Register as an API user](https://api.laji.fi/openapi#/API%20user/ApiUsersController_register)**. The page opens at the right spot.
-> 2. If you see a **Try it out** button, press it.
-> 3. In the box under **Request body**, replace the sample address with **your own email address**, keeping the quotes:
+> 2. In the box under **Request body**, replace the sample address `enter-your-email-here-and-press-execute@email.com` with **your own email address**, keeping the quotes:
 >    ```json
 >    {
 >      "email": "your.name@example.com"
 >    }
 >    ```
-> 4. Press the blue **Execute** button.
-> 5. The token arrives in your email within a few minutes (check the spam folder too). It is a long string of letters and numbers.
-> 6. In Home Assistant, open **Settings → Devices & services → Suomen ilmatila → Configure**, turn on **Bird observations** and paste the token into **laji.fi access token**. Save.
+> 3. Press the blue **Execute** button below the box.
+> 4. The token arrives in your email within a few minutes (check the spam folder too). It is a long string of letters and numbers.
+> 5. In Home Assistant, open **Settings → Devices & services → Suomen ilmatila → Configure**, turn on **Bird observations** and paste the token into **laji.fi access token**. Save.
 >
 > Lost the token? Do the same again: you get a new one, and the old one keeps working.
 >
