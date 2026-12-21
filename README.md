@@ -72,7 +72,24 @@ Go to **Settings → Devices & services → Add integration** and search for **S
 | laji.fi access token | Needed for bird observations. It is checked when you save. | |
 | Days of bird observations | How many days back observations are shown, 1–30. | 7 |
 
-**Getting a laji.fi access token.** It is free. Open [api.laji.fi](https://api.laji.fi/), choose **Get API access token** (`POST /api-user`), enter your email address and send. The token arrives by email; paste it into the setting. The token is stored in Home Assistant only, sent to laji.fi in a request header and never shown in diagnostics or logs.
+> [!TIP]
+> **Get your free laji.fi access token in 2 minutes**
+>
+> 1. Open **[api.laji.fi → Register as an API user](https://api.laji.fi/openapi#/API%20user/ApiUsersController_register)**. The page opens at the right spot.
+> 2. If you see a **Try it out** button, press it.
+> 3. In the box under **Request body**, replace the sample address with **your own email address**, keeping the quotes:
+>    ```json
+>    {
+>      "email": "your.name@example.com"
+>    }
+>    ```
+> 4. Press the blue **Execute** button.
+> 5. The token arrives in your email within a few minutes (check the spam folder too). It is a long string of letters and numbers.
+> 6. In Home Assistant, open **Settings → Devices & services → Suomen ilmatila → Configure**, turn on **Bird observations** and paste the token into **laji.fi access token**. Save.
+>
+> Lost the token? Do the same again: you get a new one, and the old one keeps working.
+>
+> The token is stored in Home Assistant only, sent to laji.fi in a request header and never shown in diagnostics or logs.
 
 Change the settings later in **Configure**, or move the location with **Reconfigure**. Entity ids and history are kept. Add another location by adding the integration again.
 
