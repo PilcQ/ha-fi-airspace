@@ -6,7 +6,7 @@
  * - custom:fi-airspace-status-card  a compact tile: free / caution / restricted and the nearest restriction
  */
 
-const CARD_VERSION = "0.3.1";
+const CARD_VERSION = "0.3.2";
 const DOMAIN = "fi_airspace";
 
 export const COLORS = {
@@ -39,6 +39,7 @@ const STRINGS = {
     disclaimer: "For guidance only. Check Fintraffic and Traficom before flying.",
     link_ais: "NOTAM bulletin on ais.fi", link_uas: "Fintraffic Sky map",
     zoom_in: "Zoom in", zoom_out: "Zoom out", recenter: "Back to the area",
+    zones_list: "Areas nearby", show_more: "Show", show_less: "Hide",
     aircraft: "Aircraft nearby", aircraft_none: "No aircraft within the radius right now.",
     aircraft_off: "Aircraft data is not available right now.",
     ac_plane: "Aeroplane", ac_helicopter: "Helicopter", ac_glider: "Glider", ac_balloon: "Balloon",
@@ -72,6 +73,7 @@ const STRINGS = {
     disclaimer: "Suuntaa antava. Tarkista Fintrafficin ja Traficomin tiedot ennen lentoa.",
     link_ais: "NOTAM-bulletiini (ais.fi)", link_uas: "Fintraffic Sky -kartta",
     zoom_in: "Lähennä", zoom_out: "Loitonna", recenter: "Takaisin alueeseen",
+    zones_list: "Alueet lähellä", show_more: "Näytä", show_less: "Piilota",
     aircraft: "Lentokoneet lähellä", aircraft_none: "Säteellä ei ole juuri nyt lentokoneita.",
     aircraft_off: "Lentokonetietoja ei juuri nyt saada.",
     ac_plane: "Lentokone", ac_helicopter: "Helikopteri", ac_glider: "Purjelentokone", ac_balloon: "Kuumailmapallo",
@@ -105,6 +107,7 @@ const STRINGS = {
     disclaimer: "Endast vägledande. Kontrollera Fintraffic och Traficom innan du flyger.",
     link_ais: "NOTAM-bulletin (ais.fi)", link_uas: "Fintraffic Sky-karta",
     zoom_in: "Zooma in", zoom_out: "Zooma ut", recenter: "Tillbaka till området",
+    zones_list: "Områden i närheten", show_more: "Visa", show_less: "Dölj",
     aircraft: "Flygplan i närheten", aircraft_none: "Inga flygplan inom radien just nu.",
     aircraft_off: "Flygplansdata är inte tillgänglig just nu.",
     ac_plane: "Flygplan", ac_helicopter: "Helikopter", ac_glider: "Segelflygplan", ac_balloon: "Ballong",
@@ -309,6 +312,12 @@ export function daysAgo(date, now = new Date(), timeZone = undefined) {
 }
 
 /** Green today, fading towards grey-green for older observations. */
+// Which list section a map selection belongs to.
+export function sectionOf(id) {
+  const s = String(id || "");
+  return s.startsWith("ac:") ? "aircraft" : s.startsWith("bird:") ? "birds" : "zones";
+}
+
 export function birdColor(days) {
   const d = Math.min(7, Math.max(0, days ?? 7));
   return `hsl(${145 - d * 6}, ${80 - d * 7}%, ${34 + d * 3}%)`;
@@ -979,6 +988,14 @@ const CARD_STYLE = `
   .section ha-icon { --mdc-icon-size: 18px; color: var(--secondary-text-color); }
   .section .count { margin-left: auto; font-weight: 600; }
   .section + .list { margin-top: 6px; }
+  .section.toggle { width: 100%; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; text-align: left;
+                    padding: 10px 4px; margin-top: 4px; cursor: pointer; border-radius: 8px; }
+  .section.toggle:first-child { margin-top: 8px; }
+  .section.toggle:hover { background: var(--secondary-background-color); }
+  .section.toggle:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+  .section .chev { width: 20px; height: 20px; flex: none; fill: var(--secondary-text-color); transition: transform .2s; }
+  .section.toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .section.toggle + .section.toggle { border-top: 1px solid var(--divider-color); border-radius: 0; }
   .note { margin: 6px 0 0 18px; }
   .details { margin: 8px 0 0 18px; font-size: 0.88em; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
   .details .k { color: var(--secondary-text-color); }
@@ -1093,6 +1110,7 @@ class FiAirspaceCard extends BaseCard {
     show_zones: true, show_aircraft: true, show_planes: true, show_helicopters: true, show_other_aircraft: true,
     show_trails: true, trail_minutes: 15, show_routes: true, aircraft_labels: "auto", show_aircraft_list: true, aircraft_count: 10,
     show_birds: true, bird_count: 10,
+    zones_open: false, aircraft_open: true, birds_open: true,
   };
 
   static getConfigElement() {
@@ -1111,8 +1129,28 @@ class FiAirspaceCard extends BaseCard {
 
   _select(id) {
     this._selected = this._selected === id ? null : id;
+    // A tap on the map opens the list section of what was tapped, so its details show.
+    if (this._selected) this._setOpen(sectionOf(this._selected), true);
     this._map?.select(this._selected);
     this._renderList();
+  }
+
+  _isOpen(key) {
+    return this._open?.[key] ?? this._config[`${key}_open`] !== false;
+  }
+
+  _setOpen(key, open) {
+    this._open = { ...this._open, [key]: open };
+  }
+
+  // A list section with a heading that opens and closes it.
+  _section(key, icon, title, count, body) {
+    const l = lang(this._hass);
+    const open = this._isOpen(key);
+    return `<button class="section toggle" type="button" data-section="${key}" aria-expanded="${open}" title="${esc(t(l, open ? "show_less" : "show_more"))}">
+        <ha-icon icon="${icon}"></ha-icon><span>${esc(title)}</span><span class="count">${esc(count)}</span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.58L12 13.17l4.59-4.59L18 10l-6 6-6-6z"/></svg></button>
+      ${open ? body : ""}`;
   }
 
   _render() {
@@ -1227,10 +1265,16 @@ class FiAirspaceCard extends BaseCard {
             <div class="sub">${esc(subParts.join(" · "))}</div>${details}</div>`;
       })
       .join("");
-    rest.innerHTML = `<div class="list">${rows || `<div class="empty">${esc(t(l, "none"))}</div>`}</div>
+    const zonesBody = `<div class="list">${rows || `<div class="empty">${esc(t(l, "none"))}</div>`}</div>`;
+    rest.innerHTML = `${this._section("zones", "mdi:shield-airplane", t(l, "zones_list"), formatNumber(hass, this._data.zones.length, 0), zonesBody)}
       ${this._aircraftList(l)}
       ${this._birdList(l)}
       <div class="footer">${esc(t(l, "items", { n: this._data.zones.length }))} · ${esc(t(l, "disclaimer"))}</div>`;
+    rest.querySelectorAll(".section.toggle").forEach((btn) => btn.addEventListener("click", () => {
+      const key = btn.dataset.section;
+      this._setOpen(key, !this._isOpen(key));
+      this._renderList();
+    }));
     rest.querySelectorAll(".row").forEach((row) => row.addEventListener("click", (ev) => {
       if (ev.target.closest("a")) return;
       this._select(row.dataset.zone ?? (row.dataset.ac ? `ac:${row.dataset.ac}` : `bird:${row.dataset.bird}`));
@@ -1241,11 +1285,10 @@ class FiAirspaceCard extends BaseCard {
     const d = this._data;
     if (!d.hasBirds || this._config.show_birds === false) return "";
     const hass = this._hass;
-    const head = `<div class="section"><ha-icon icon="mdi:bird"></ha-icon><span>${esc(t(l, "birds"))}</span>
-      <span class="count">${d.birdsOk ? esc(formatNumber(hass, d.birdSpecies.length, 0)) : "–"}</span></div>`;
-    if (!d.birdsOk) return `${head}<div class="list"><div class="empty">${esc(t(l, "birds_off"))}</div></div>`;
+    const head = (body) => this._section("birds", "mdi:bird", t(l, "birds"), d.birdsOk ? formatNumber(hass, d.birdSpecies.length, 0) : "–", body);
+    if (!d.birdsOk) return head(`<div class="list"><div class="empty">${esc(t(l, "birds_off"))}</div></div>`);
     const shown = d.birdSpecies.slice(0, Number(this._config.bird_count) || 10);
-    if (!shown.length) return `${head}<div class="list"><div class="empty">${esc(t(l, "birds_none"))}</div></div>`;
+    if (!shown.length) return head(`<div class="list"><div class="empty">${esc(t(l, "birds_none"))}</div></div>`);
     const rows = shown
       .map((s) => {
         const sel = `bird:${s.taxon}` === this._selected;
@@ -1275,7 +1318,7 @@ class FiAirspaceCard extends BaseCard {
             <div class="sub">${esc(subParts.join(" · "))}</div>${details}</div>`;
       })
       .join("");
-    return `${head}<div class="list">${rows}</div>`;
+    return head(`<div class="list">${rows}</div>`);
   }
 
   _aircraftList(l) {
@@ -1287,11 +1330,10 @@ class FiAirspaceCard extends BaseCard {
     const filtered = d.aircraft.length < d.aircraftTotal
       ? `${formatNumber(hass, d.aircraft.length, 0)} / ${formatNumber(hass, count, 0)}`
       : formatNumber(hass, count, 0);
-    const head = `<div class="section"><ha-icon icon="mdi:airplane"></ha-icon><span>${esc(t(l, "aircraft"))}</span>
-      <span class="count">${d.aircraftOk ? esc(filtered) : "–"}</span></div>`;
-    if (!d.aircraftOk) return `${head}<div class="list"><div class="empty">${esc(t(l, "aircraft_off"))}</div></div>`;
+    const head = (body) => this._section("aircraft", "mdi:airplane", t(l, "aircraft"), d.aircraftOk ? filtered : "–", body);
+    if (!d.aircraftOk) return head(`<div class="list"><div class="empty">${esc(t(l, "aircraft_off"))}</div></div>`);
     const shown = d.aircraft.slice(0, Number(this._config.aircraft_count) || 10);
-    if (!shown.length) return `${head}<div class="list"><div class="empty">${esc(t(l, "aircraft_none"))}</div></div>`;
+    if (!shown.length) return head(`<div class="list"><div class="empty">${esc(t(l, "aircraft_none"))}</div></div>`);
     const rows = shown
       .map((a) => {
         const sel = `ac:${a.hex}` === this._selected;
@@ -1330,7 +1372,7 @@ class FiAirspaceCard extends BaseCard {
             <div class="sub">${esc(subParts.join(" · "))}</div>${details}</div>`;
       })
       .join("");
-    return `${head}<div class="list">${rows}</div>`;
+    return head(`<div class="list">${rows}</div>`);
   }
 
   disconnectedCallback() {
@@ -1417,6 +1459,7 @@ class FiAirspaceCardEditor extends HTMLElement {
       { name: "legend", selector: { boolean: {} } },
       { name: "show_list", selector: { boolean: {} } },
       { name: "list_count", selector: { number: { min: 1, max: 50, mode: "box" } } },
+      { name: "zones_open", selector: { boolean: {} } },
       { name: "map_aspect_ratio", selector: { select: { mode: "dropdown", options: ["4:3", "16:9", "1:1", "3:4", "2:1"] } } },
       { name: "map_theme", selector: { select: { mode: "dropdown", options: ["auto", "light", "dark"] } } },
       { name: "map_zoom", selector: { number: { min: MIN_ZOOM, max: MAX_ZOOM, mode: "box" } } },
@@ -1436,6 +1479,7 @@ class FiAirspaceCardEditor extends HTMLElement {
           { name: "aircraft_labels", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: "Auto" }, { value: "always", label: "Aina / Always / Alltid" }, { value: "never", label: "Ei / Never / Aldrig" }] } } },
           { name: "show_aircraft_list", selector: { boolean: {} } },
           { name: "aircraft_count", selector: { number: { min: 1, max: 40, mode: "box" } } },
+          { name: "aircraft_open", selector: { boolean: {} } },
         ],
       },
       {
@@ -1443,6 +1487,7 @@ class FiAirspaceCardEditor extends HTMLElement {
         schema: [
           { name: "show_birds", selector: { boolean: {} } },
           { name: "bird_count", selector: { number: { min: 1, max: 50, mode: "box" } } },
+          { name: "birds_open", selector: { boolean: {} } },
         ],
       },
     ],
@@ -1454,9 +1499,9 @@ class FiAirspaceCardEditor extends HTMLElement {
   };
 
   static labels = {
-    en: { device_id: "Location", title: "Title", show_map: "Show map", legend: "Show legend", show_list: "Show list", list_count: "Areas in the list", map_aspect_ratio: "Map shape", map_theme: "Map style", map_zoom: "Map zoom (empty = fit the radius)", tile_url: "Own map tiles URL (optional)", show_stats: "Show nearest restriction and counts", show_aircraft: "Show aircraft", show_trails: "Show flight trails", aircraft_count: "Aircraft in the list", show_zones: "Show areas on the map", show_planes: "Aeroplanes", show_helicopters: "Helicopters", show_other_aircraft: "Gliders, balloons, ultralights and others", aircraft_max_altitude: "Only aircraft below (empty = all)", trail_minutes: "Trail length", show_routes: "Show the selected aircraft's route", aircraft_labels: "Labels on the map (auto = up to 12 aircraft)", show_aircraft_list: "Show aircraft list", section_aircraft: "Aircraft", section_birds: "Birds", show_birds: "Show bird observations", bird_count: "Species in the list" },
-    fi: { device_id: "Sijainti", title: "Otsikko", show_map: "Näytä kartta", legend: "Näytä selite", show_list: "Näytä lista", list_count: "Alueita listassa", map_aspect_ratio: "Kartan muoto", map_theme: "Kartan tyyli", map_zoom: "Kartan zoomaus (tyhjä = säde mahtuu)", tile_url: "Oma karttapalvelin (valinnainen)", show_stats: "Näytä lähin rajoitus ja määrät", show_aircraft: "Näytä lentokoneet", show_trails: "Näytä lentojäljet", aircraft_count: "Koneita listassa", show_zones: "Näytä alueet kartalla", show_planes: "Lentokoneet", show_helicopters: "Helikopterit", show_other_aircraft: "Purjekoneet, pallot, ultrakevyet ja muut", aircraft_max_altitude: "Vain tätä matalammalla (tyhjä = kaikki)", trail_minutes: "Lentojäljen pituus", show_routes: "Näytä valitun koneen reitti", aircraft_labels: "Nimet kartalla (auto = enintään 12 konetta)", show_aircraft_list: "Näytä konelista", section_aircraft: "Lentokoneet ja helikopterit", section_birds: "Linnut", show_birds: "Näytä lintuhavainnot", bird_count: "Lajeja listassa" },
-    sv: { device_id: "Plats", title: "Rubrik", show_map: "Visa karta", legend: "Visa teckenförklaring", show_list: "Visa lista", list_count: "Områden i listan", map_aspect_ratio: "Kartans form", map_theme: "Kartstil", map_zoom: "Kartans zoom (tomt = radien ryms)", tile_url: "Egen kartserver (valfri)", show_stats: "Visa närmaste begränsning och antal", show_aircraft: "Visa flygplan", show_trails: "Visa flygspår", aircraft_count: "Flygplan i listan", show_zones: "Visa områden på kartan", show_planes: "Flygplan", show_helicopters: "Helikoptrar", show_other_aircraft: "Segelflyg, ballonger, ultralätta och andra", aircraft_max_altitude: "Bara under (tomt = alla)", trail_minutes: "Spårets längd", show_routes: "Visa det valda flygplanets rutt", aircraft_labels: "Namn på kartan (auto = högst 12 flygplan)", show_aircraft_list: "Visa flygplanslista", section_aircraft: "Flygplan och helikoptrar", section_birds: "Fåglar", show_birds: "Visa fågelobservationer", bird_count: "Arter i listan" },
+    en: { device_id: "Location", title: "Title", show_map: "Show map", legend: "Show legend", show_list: "Show list", list_count: "Areas in the list", map_aspect_ratio: "Map shape", map_theme: "Map style", map_zoom: "Map zoom (empty = fit the radius)", tile_url: "Own map tiles URL (optional)", show_stats: "Show nearest restriction and counts", show_aircraft: "Show aircraft", show_trails: "Show flight trails", aircraft_count: "Aircraft in the list", show_zones: "Show areas on the map", show_planes: "Aeroplanes", show_helicopters: "Helicopters", show_other_aircraft: "Gliders, balloons, ultralights and others", aircraft_max_altitude: "Only aircraft below (empty = all)", trail_minutes: "Trail length", show_routes: "Show the selected aircraft's route", aircraft_labels: "Labels on the map (auto = up to 12 aircraft)", show_aircraft_list: "Show aircraft list", section_aircraft: "Aircraft", section_birds: "Birds", show_birds: "Show bird observations", bird_count: "Species in the list", zones_open: "Areas list open at start", aircraft_open: "Aircraft list open at start", birds_open: "Bird list open at start" },
+    fi: { device_id: "Sijainti", title: "Otsikko", show_map: "Näytä kartta", legend: "Näytä selite", show_list: "Näytä lista", list_count: "Alueita listassa", map_aspect_ratio: "Kartan muoto", map_theme: "Kartan tyyli", map_zoom: "Kartan zoomaus (tyhjä = säde mahtuu)", tile_url: "Oma karttapalvelin (valinnainen)", show_stats: "Näytä lähin rajoitus ja määrät", show_aircraft: "Näytä lentokoneet", show_trails: "Näytä lentojäljet", aircraft_count: "Koneita listassa", show_zones: "Näytä alueet kartalla", show_planes: "Lentokoneet", show_helicopters: "Helikopterit", show_other_aircraft: "Purjekoneet, pallot, ultrakevyet ja muut", aircraft_max_altitude: "Vain tätä matalammalla (tyhjä = kaikki)", trail_minutes: "Lentojäljen pituus", show_routes: "Näytä valitun koneen reitti", aircraft_labels: "Nimet kartalla (auto = enintään 12 konetta)", show_aircraft_list: "Näytä konelista", section_aircraft: "Lentokoneet ja helikopterit", section_birds: "Linnut", show_birds: "Näytä lintuhavainnot", bird_count: "Lajeja listassa", zones_open: "Aluelista auki aluksi", aircraft_open: "Konelista auki aluksi", birds_open: "Lintulista auki aluksi" },
+    sv: { device_id: "Plats", title: "Rubrik", show_map: "Visa karta", legend: "Visa teckenförklaring", show_list: "Visa lista", list_count: "Områden i listan", map_aspect_ratio: "Kartans form", map_theme: "Kartstil", map_zoom: "Kartans zoom (tomt = radien ryms)", tile_url: "Egen kartserver (valfri)", show_stats: "Visa närmaste begränsning och antal", show_aircraft: "Visa flygplan", show_trails: "Visa flygspår", aircraft_count: "Flygplan i listan", show_zones: "Visa områden på kartan", show_planes: "Flygplan", show_helicopters: "Helikoptrar", show_other_aircraft: "Segelflyg, ballonger, ultralätta och andra", aircraft_max_altitude: "Bara under (tomt = alla)", trail_minutes: "Spårets längd", show_routes: "Visa det valda flygplanets rutt", aircraft_labels: "Namn på kartan (auto = högst 12 flygplan)", show_aircraft_list: "Visa flygplanslista", section_aircraft: "Flygplan och helikoptrar", section_birds: "Fåglar", show_birds: "Visa fågelobservationer", bird_count: "Arter i listan", zones_open: "Områdeslistan öppen från början", aircraft_open: "Flygplanslistan öppen från början", birds_open: "Fågellistan öppen från början" },
   };
 
   set hass(hass) {
