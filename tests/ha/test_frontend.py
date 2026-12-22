@@ -26,7 +26,7 @@ async def test_two_locations_starting_together_register_the_card_once(hass: Home
     with patch.object(frontend, "add_extra_js_url") as add_url:
         await asyncio.gather(frontend.async_register_card(hass), frontend.async_register_card(hass))
 
-    assert registered == [frontend.CARD_URL]
+    assert registered == [frontend.CARD_URL, frontend.FLAGS_URL]
     add_url.assert_called_once()
 
 

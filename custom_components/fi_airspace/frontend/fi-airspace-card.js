@@ -6,7 +6,7 @@
  * - custom:fi-airspace-status-card  a compact tile: free / caution / restricted and the nearest restriction
  */
 
-const CARD_VERSION = "0.3.5";
+const CARD_VERSION = "0.4.0";
 const DOMAIN = "fi_airspace";
 
 export const COLORS = {
@@ -46,7 +46,8 @@ const STRINGS = {
     ac_ultralight: "Ultralight", ac_drone: "Drone", ac_other: "Aircraft",
     altitude: "Altitude", speed: "Speed", route: "Route", registration: "Registration", vrate: "Vertical speed",
     squawk: "Squawk", on_ground: "on the ground", emergency: "Emergency", military: "military",
-    climbing: "climbing", descending: "descending", level: "level", heading: "Heading",
+    climbing: "climbing", descending: "descending", level: "level", heading: "Heading", country: "Registered in", selected_alt: "Selected altitude",
+    wind: "Wind at its altitude", oat: "Outside temperature",
     link_track: "Track on adsb.fi", alt_scale: "Altitude", route_note: "Planned route from public data, may differ.",
     attr_adsbfi: "Aircraft", attr_receiver: "Aircraft: own receiver", aircraft_short: "Aircraft",
     birds: "Bird observations nearby", birds_none: "No bird observations within the radius in the chosen days.",
@@ -80,7 +81,8 @@ const STRINGS = {
     ac_ultralight: "Ultrakevyt", ac_drone: "Lennokki", ac_other: "Ilma-alus",
     altitude: "Korkeus", speed: "Nopeus", route: "Reitti", registration: "Rekisteritunnus", vrate: "Pystynopeus",
     squawk: "Transponderikoodi", on_ground: "maassa", emergency: "Hätätilanne", military: "sotilas",
-    climbing: "nousee", descending: "laskee", level: "vaakalento", heading: "Suunta",
+    climbing: "nousee", descending: "laskee", level: "vaakalento", heading: "Suunta", country: "Rekisteröintimaa", selected_alt: "Valittu korkeus",
+    wind: "Tuuli korkeudella", oat: "Ulkolämpötila",
     link_track: "Lentorata adsb.fi:ssä", alt_scale: "Korkeus", route_note: "Suunniteltu reitti julkisesta aineistosta, voi poiketa.",
     attr_adsbfi: "Koneet", attr_receiver: "Koneet: oma vastaanotin", aircraft_short: "Koneita",
     birds: "Lintuhavainnot lähellä", birds_none: "Säteellä ei ole lintuhavaintoja valittuina päivinä.",
@@ -114,7 +116,8 @@ const STRINGS = {
     ac_ultralight: "Ultralätt", ac_drone: "Drönare", ac_other: "Luftfartyg",
     altitude: "Höjd", speed: "Fart", route: "Rutt", registration: "Registrering", vrate: "Vertikal fart",
     squawk: "Transponderkod", on_ground: "på marken", emergency: "Nödläge", military: "militär",
-    climbing: "stiger", descending: "sjunker", level: "plan flygning", heading: "Kurs",
+    climbing: "stiger", descending: "sjunker", level: "plan flygning", heading: "Kurs", country: "Registreringsland", selected_alt: "Vald höjd",
+    wind: "Vind på höjden", oat: "Utetemperatur",
     link_track: "Flygbana på adsb.fi", alt_scale: "Höjd", route_note: "Planerad rutt från öppna data, kan avvika.",
     attr_adsbfi: "Flygplan", attr_receiver: "Flygplan: egen mottagare", aircraft_short: "Flygplan",
     birds: "Fågelobservationer i närheten", birds_none: "Inga fågelobservationer inom radien under de valda dagarna.",
@@ -258,6 +261,48 @@ export function acIcon(a) {
     : "";
   // The rotor goes under the body, so the cabin and tail stay easy to see.
   return `<svg viewBox="0 0 24 24"><g${rotate}>${rotor}<path class="body" d="${shape}" fill="${color}"/></g></svg>`;
+}
+
+// Slower than this (about 200 ft/min) is level flight: a cruising aircraft's rate wobbles a little.
+const LEVEL_MS = 1;
+
+/** "climbing", "descending" or "level"; null on the ground or when the vertical speed is not known. */
+export function flightPhase(a) {
+  if (a.on_ground || a.vertical_rate_ms == null || !Number.isFinite(Number(a.vertical_rate_ms))) return null;
+  const ms = Number(a.vertical_rate_ms);
+  return Math.abs(ms) < LEVEL_MS ? "level" : ms > 0 ? "climbing" : "descending";
+}
+
+// Material Design Icons: airplane-takeoff, airplane-landing and airplane.
+const PHASE_ICONS = {
+  climbing: "M2.5,19H21.5V21H2.5V19M22.07,9.64C21.86,8.84 21.03,8.36 20.23,8.58L14.92,10L8,3.57L6.09,4.08L10.23,11.25L5.26,12.58L3.29,11.04L1.84,11.43L3.66,14.59L4.43,15.92L6.03,15.5L11.34,14.07L15.69,12.91L21,11.5C21.81,11.26 22.28,10.44 22.07,9.64Z",
+  descending: "M2.5,19H21.5V21H2.5V19M9.68,13.27L14.03,14.43L19.34,15.85C20.14,16.06 20.96,15.59 21.18,14.79C21.39,14 20.92,13.17 20.12,12.95L14.81,11.53L12.05,2.5L10.12,2V10.28L5.15,8.95L4.22,6.63L2.77,6.24V11.41L4.37,11.84L9.68,13.27Z",
+  level: "M20.56 3.91C21.15 4.5 21.15 5.45 20.56 6.03L16.67 9.92L18.79 19.11L17.38 20.53L13.5 13.1L9.6 17L9.96 19.47L8.89 20.53L7.13 17.35L3.94 15.58L5 14.5L7.5 14.87L11.37 11L3.94 7.09L5.36 5.68L14.55 7.8L18.44 3.91C19 3.33 20 3.33 20.56 3.91Z",
+};
+
+/** The small icon before an aircraft's name: taking off, landing or flying level. */
+export function phaseIcon(a, text) {
+  const phase = flightPhase(a);
+  if (!phase) return "";
+  return `<svg class="phase ${phase}" viewBox="0 0 24 24" role="img" aria-label="${esc(text[phase])}"><title>${esc(text[phase])}</title><path d="${PHASE_ICONS[phase]}"/></svg>`;
+}
+
+const FLAGS_URL = "/fi_airspace/flags";
+
+/** A country's name in the card's language. */
+export function countryName(l, code) {
+  try {
+    return new Intl.DisplayNames([l], { type: "region" }).of(code) || code;
+  } catch (_e) {
+    return code;
+  }
+}
+
+/** A small flag, or nothing when the country is not known. */
+export function flag(l, code) {
+  if (!/^[A-Z]{2}$/.test(code || "")) return "";
+  const name = esc(countryName(l, code));
+  return `<img class="flag" src="${FLAGS_URL}/${code}.svg" alt="${name}" title="${name}">`;
 }
 
 /** Points along the great circle from a to b ([lat, lon]), so that a long route curves as it does on a globe. */
@@ -437,6 +482,7 @@ const MAP_STYLE = `
                               border: 2px solid var(--primary-color, #03a9f4); background: color-mix(in srgb, var(--primary-color, #03a9f4) 15%, transparent); }
   .map .ac .lbl { position: absolute; left: 14px; top: 4px; white-space: nowrap; font-size: 10.5px; font-weight: 600; line-height: 1.15;
                   padding: 1px 4px; border-radius: 4px; background: rgba(255,255,255,.85); color: #222; pointer-events: none; }
+  .map .ac .lbl .phase { position: static; width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; fill: currentColor; filter: none; }
   .map.dark .ac .lbl { background: rgba(0,0,0,.65); color: #eee; }
   .map .radius { fill: color-mix(in srgb, var(--primary-color, #03a9f4) 6%, transparent);
                  stroke: var(--primary-color, #03a9f4); stroke-width: 1.5; stroke-dasharray: 6 5; }
@@ -857,9 +903,10 @@ class AirspaceMap {
         const cls = `ac${a.on_ground ? " ground" : ""}${a.hex === selectedHex ? " selected" : ""}`;
         const kind = tr[`ac_${a.kind}`] || tr.ac_other;
         const alt = a.on_ground ? tr.on_ground : nf(a.altitude_m);
-        const title = [acLabel(a), a.description || a.type || kind, alt].filter(Boolean).join(" · ");
+        const phase = flightPhase(a);
+        const title = [acLabel(a), a.description || a.type || kind, alt, phase ? tr[phase] : ""].filter(Boolean).join(" · ");
         const lbl = labels || a.hex === selectedHex
-          ? `<span class="lbl">${esc(acLabel(a))}${alt ? `<br>${esc(alt)}` : ""}</span>`
+          ? `<span class="lbl">${phaseIcon(a, tr)}${esc(acLabel(a))}${alt ? `<br>${esc(alt)}` : ""}</span>`
           : "";
         return `<div class="${cls}" data-ac="${esc(a.hex)}" title="${esc(title)}" style="transform: translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)">${acIcon(a)}${lbl}</div>`;
       })
@@ -977,7 +1024,15 @@ const CARD_STYLE = `
   .row.selected { border-left: 3px solid var(--c); padding-left: 8px; background: var(--secondary-background-color); }
   .row .top { display: flex; align-items: center; gap: 8px; }
   .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--c); }
-  .row .name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .phase { width: 18px; height: 18px; flex: none; fill: var(--secondary-text-color); }
+  .phase.level { transform: rotate(45deg); }
+  .flag { height: 12px; width: 18px; flex: none; object-fit: cover; border-radius: 2px; box-shadow: 0 0 0 1px rgba(128,128,128,.4); vertical-align: -1px; }
+  .route { white-space: nowrap; }
+  .sub .flag, .details .flag { width: 15px; height: 10px; margin: 0 4px 0 1px; vertical-align: 0; }
+  /* In a narrow card the tags give way, not the callsign. */
+  .row[data-ac] .name { flex: 1 0 auto; }
+  .row[data-ac] .tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .name { flex: 1 1 0; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .dist { font-weight: 600; white-space: nowrap; }
   .row .sub { margin-left: 18px; }
   .tag { font-size: 0.7em; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: #ffb300; color: #222; }
@@ -1069,14 +1124,34 @@ export function speedText(hass, kmh) {
 
 function verticalText(hass, l, ms) {
   if (ms == null || !Number.isFinite(Number(ms))) return "";
-  if (Math.abs(ms) < 0.5) return t(l, "level");
+  const phase = flightPhase({ vertical_rate_ms: ms });
+  if (phase === "level") return t(l, phase);
   const value = imperial(hass)
     ? `${formatNumber(hass, Math.abs(ms) * 196.85, 0)} ft/min`
     : `${formatNumber(hass, Math.abs(ms), 1)} m/s`;
-  return `${t(l, ms > 0 ? "climbing" : "descending")} ${value}`;
+  return `${t(l, phase)} ${value}`;
 }
 
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const WIND_UNITS = { "km/h": 3.6, mph: 2.236936, kn: 1.943844, "ft/s": 3.28084 };
+
+const known = (v) => v != null && Number.isFinite(Number(v));
+
+/** Wind in the user's wind speed unit, and the direction it blows from. */
+export function windText(hass, ms, bearing) {
+  if (!known(ms)) return "";
+  const unit = hass?.config?.unit_system?.wind_speed;
+  const speed = WIND_UNITS[unit] ? `${formatNumber(hass, Number(ms) * WIND_UNITS[unit], 0)} ${unit}` : `${formatNumber(hass, ms, 0)} m/s`;
+  return known(bearing) ? `${speed} · ${COMPASS[Math.round(Number(bearing) / 45) % 8]} (${formatNumber(hass, bearing, 0)}°)` : speed;
+}
+
+/** Temperature in the user's unit. */
+export function temperatureText(hass, c) {
+  if (!known(c)) return "";
+  return hass?.config?.unit_system?.temperature === "°F"
+    ? `${formatNumber(hass, Number(c) * 1.8 + 32, 0)} °F`
+    : `${formatNumber(hass, c, 0)} °C`;
+}
 
 function moreInfo(el, entityId) {
   if (!entityId) return;
@@ -1206,7 +1281,7 @@ class FiAirspaceCard extends BaseCard {
     const dark = theme === "dark" || (theme !== "light" && Boolean(this._hass.themes?.darkMode));
     this._map.selected = this._selected;
     const key = [data.lat, data.lon, data.radius, data.updated, data.features.map((f) => `${f.id}:${f.properties.active}`).join(",")].join("|");
-    const airKey = data.aircraft.map((a) => `${a.hex}:${a.lat}:${a.lon}:${a.altitude_m}:${a.trail?.length}:${a.route ? 1 : 0}`).join(",");
+    const airKey = data.aircraft.map((a) => `${a.hex}:${a.lat}:${a.lon}:${a.altitude_m}:${a.trail?.length}:${a.route ? 1 : 0}:${flightPhase(a)}`).join(",");
     const aircraft = this._config.show_aircraft !== false;
     const trails = this._config.show_trails !== false;
     const link = data.aircraftSource === "receiver"
@@ -1339,8 +1414,9 @@ class FiAirspaceCard extends BaseCard {
         const sel = `ac:${a.hex}` === this._selected;
         const kind = t(l, `ac_${a.kind}`);
         const alt = a.on_ground ? t(l, "on_ground") : altitudeText(hass, a.altitude_m);
-        const route = routeText(a);
-        const subParts = [a.description || a.type || kind, alt, route].filter(Boolean);
+        const ports = a.route?.airports || [];
+        const route = ports.map((p) => `<span class="route">${flag(l, p.country)}${esc(p.iata || p.code)}</span>`).join(" – ");
+        const subParts = [esc(a.description || a.type || kind), esc(alt), route].filter(Boolean);
         const tags = [
           a.emergency ? `<span class="tag sos">${esc(t(l, "emergency"))}</span>` : "",
           a.kind === "helicopter" ? `<span class="tag heli">${esc(kind)}</span>` : "",
@@ -1348,18 +1424,24 @@ class FiAirspaceCard extends BaseCard {
         ].join("");
         let details = "";
         if (sel) {
-          const ports = a.route?.airports || [];
-          const routeLong = ports.map((p) => `${p.iata || p.code}${p.location || p.name ? ` (${p.location || p.name})` : ""}`).join(" – ");
+          const routeLong = ports
+            .map((p) => `<span class="route">${flag(l, p.country)}${esc(p.iata || p.code)}</span>${p.location || p.name ? ` (${esc(p.location || p.name)})` : ""}`)
+            .join(" – ");
           const dir = Number.isFinite(Number(a.bearing)) ? ` · ${COMPASS[Math.round(Number(a.bearing) / 45) % 8]}` : "";
-          const row = (k, v) => (v ? `<span class="k">${esc(t(l, k))}</span><span>${esc(v)}</span>` : "");
+          const rowHtml = (k, html) => (html ? `<span class="k">${esc(t(l, k))}</span><span>${html}</span>` : "");
+          const row = (k, v) => rowHtml(k, esc(v));
           details = `<div class="details">
               ${row("type", [kind, a.description || a.type].filter(Boolean).join(" · "))}
               ${row("registration", a.registration)}
+              ${row("country", a.country ? countryName(l, a.country) : "")}
               ${row("altitude", a.on_ground ? t(l, "on_ground") : altitudeText(hass, a.altitude_m, true))}
               ${row("vrate", a.on_ground ? "" : verticalText(hass, l, a.vertical_rate_ms))}
+              ${row("selected_alt", a.on_ground ? "" : altitudeText(hass, a.selected_altitude_m, true))}
               ${row("speed", speedText(hass, a.speed_kmh))}
               ${row("heading", Number.isFinite(Number(a.track)) ? `${formatNumber(hass, a.track, 0)}°` : "")}
-              ${row("route", routeLong)}
+              ${row("wind", windText(hass, a.wind_speed_ms, a.wind_bearing))}
+              ${row("oat", temperatureText(hass, a.outside_temperature_c))}
+              ${rowHtml("route", routeLong)}
               ${row("distance", `${distanceText(hass, l, a.distance_km)}${dir}`)}
               ${row("squawk", a.squawk)}
             </div>
@@ -1367,9 +1449,9 @@ class FiAirspaceCard extends BaseCard {
             <div class="links"><a href="https://globe.adsb.fi/?icao=${encodeURIComponent(a.hex)}" target="_blank" rel="noopener">${esc(t(l, "link_track"))}</a></div>`;
         }
         return `<div class="row${sel ? " selected" : ""}" data-ac="${esc(a.hex)}" style="--c:${altColor(a.altitude_m, a.on_ground)}">
-            <div class="top"><span class="dot"></span><span class="name">${esc(acLabel(a))}</span>${tags}
+            <div class="top"><span class="dot"></span>${phaseIcon(a, STRINGS[l])}${flag(l, a.country)}<span class="name">${esc(acLabel(a))}</span>${tags}
               <span class="dist">${esc(distanceText(hass, l, a.distance_km))}</span></div>
-            <div class="sub">${esc(subParts.join(" · "))}</div>${details}</div>`;
+            <div class="sub">${subParts.join(" · ")}</div>${details}</div>`;
       })
       .join("");
     return head(`<div class="list">${rows}</div>`);
