@@ -164,6 +164,8 @@ On the map each aircraft points the way it flies and is coloured by altitude: re
 
 The icon before an aircraft's name tells what it is doing: taking off means climbing, landing means descending and a plain aeroplane means level flight (less than 1 m/s up or down). It is left out when the aircraft does not send its vertical speed. The flag before the name is the country where the aircraft is registered, worked out from its ICAO address, so it can differ from the airline's or the departure country. The flags in the route are the airports' countries.
 
+On a phone, **two fingers** move and zoom the map while one finger still scrolls the dashboard. The **full screen** button opens the map over the whole screen, where one finger moves it and a tap shows the aircraft's, area's or bird's details on the map; close it with ✕. With a mouse, drag to move and use **+ / −**, double-click or Ctrl + mouse wheel to zoom. The target button goes back to the area.
+
 Bird observations are small bird markers, darker green the newer they are. Tap one, or a species in the list, to highlight all observations of that species and see the latest ones with a link to the species on laji.fi.
 
 Two ready dashboards are in [`dashboards/`](dashboards): [`overview.yaml`](dashboards/overview.yaml) (status, a banner by state, map) and [`details.yaml`](dashboards/details.yaml) (all sensors, NOTAM texts and links to the official services). Paste one into a manual card or into **Edit dashboard → ⋮ → Raw configuration editor**.
