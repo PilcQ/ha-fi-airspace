@@ -90,7 +90,7 @@ Go to **Settings → Devices & services → Add integration** and search for **S
 >
 > The token is stored in Home Assistant only, sent to laji.fi in a request header and never shown in diagnostics or logs.
 
-Change the settings later in **Configure**, or move the location with **Reconfigure**. Entity ids and history are kept. Add another location, such as a summer cottage, by adding the integration again (**Settings → Devices & services → Add integration → Suomen ilmatila**). Then add a second card and choose the new place under **Location** in the card editor.
+Change the settings later in **Configure**, or move the location with **Reconfigure**. The size of the area is there too: open **Settings → Devices & services → Suomen ilmatila → Configure** and resize the circle on the map (1–100 km). The card editor has a link to it under **Location**. Entity ids and history are kept. Add another location, such as a summer cottage, by adding the integration again (**Settings → Devices & services → Add integration → Suomen ilmatila**). Then add a second card and choose the new place under **Location** in the card editor.
 
 ## Entities
 

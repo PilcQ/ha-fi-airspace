@@ -6,7 +6,7 @@
  * - custom:fi-airspace-status-card  a compact tile: free / caution / restricted and the nearest restriction
  */
 
-const CARD_VERSION = "0.4.0";
+const CARD_VERSION = "0.4.1";
 const DOMAIN = "fi_airspace";
 
 export const COLORS = {
@@ -1586,6 +1586,26 @@ class FiAirspaceCardEditor extends HTMLElement {
     sv: { device_id: "Plats", title: "Rubrik", show_map: "Visa karta", legend: "Visa teckenförklaring", show_list: "Visa lista", list_count: "Områden i listan", map_aspect_ratio: "Kartans form", map_theme: "Kartstil", map_zoom: "Kartans zoom (tomt = radien ryms)", tile_url: "Egen kartserver (valfri)", show_stats: "Visa närmaste begränsning och antal", show_aircraft: "Visa flygplan", show_trails: "Visa flygspår", aircraft_count: "Flygplan i listan", show_zones: "Visa områden på kartan", show_planes: "Flygplan", show_helicopters: "Helikoptrar", show_other_aircraft: "Segelflyg, ballonger, ultralätta och andra", aircraft_max_altitude: "Bara under (tomt = alla)", trail_minutes: "Spårets längd", show_routes: "Visa det valda flygplanets rutt", aircraft_labels: "Namn på kartan (auto = högst 12 flygplan)", show_aircraft_list: "Visa flygplanslista", section_aircraft: "Flygplan och helikoptrar", section_birds: "Fåglar", show_birds: "Visa fågelobservationer", bird_count: "Arter i listan", zones_open: "Områdeslistan öppen från början", aircraft_open: "Flygplanslistan öppen från början", birds_open: "Fågellistan öppen från början" },
   };
 
+  // The radius belongs to the integration, not to the card: say where to change it.
+  static radiusNote = {
+    en: { now: "Radius now {km} km.", text: "Change the size of the area in the integration's settings: open them, press {configure} for the location and resize the circle on the map (1–100 km).", configure: "Configure", link: "Open the integration's settings" },
+    fi: { now: "Säde on nyt {km} km.", text: "Alueen koko muutetaan integraation asetuksissa: avaa ne, paina sijainnin kohdalta {configure} ja muuta ympyrän kokoa kartalla (1–100 km).", configure: "Määritä", link: "Avaa integraation asetukset" },
+    sv: { now: "Radien är nu {km} km.", text: "Områdets storlek ändras i integrationens inställningar: öppna dem, tryck på {configure} vid platsen och ändra cirkelns storlek på kartan (1–100 km).", configure: "Konfigurera", link: "Öppna integrationens inställningar" },
+  };
+
+  _note(l) {
+    const s = FiAirspaceCardEditor.radiusNote[l] || FiAirspaceCardEditor.radiusNote.en;
+    const device = this._config.device_id || findLocations(this._hass)[0];
+    const geo = this._hass.states?.[discover(this._hass, device).geojson]?.attributes?.geojson;
+    const km = Number(geo?.properties?.radius_km);
+    // Home Assistant's own word for the button, when it has been loaded.
+    const configure = this._hass.localize?.("ui.panel.config.integrations.config_entry.configure") || s.configure;
+    const now = km ? `${esc(s.now.replace("{km}", formatNumber(this._hass, km, 1)))} ` : "";
+    // A new tab, so that unsaved changes in the card editor are not lost.
+    return `${now}${esc(s.text).replace("{configure}", `<b>${esc(configure)}</b>`)}
+      <a href="/config/integrations/integration/${DOMAIN}" target="_blank" rel="noopener" style="color: var(--primary-color)">${esc(s.link)}</a>`;
+  }
+
   set hass(hass) {
     this._hass = hass;
     this._render();
@@ -1600,19 +1620,37 @@ class FiAirspaceCardEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     const l = lang(this._hass);
     const kind = this.kind || "map";
-    if (!this._form) {
-      this._form = document.createElement("ha-form");
+    if (!this._forms) {
       const labels = FiAirspaceCardEditor.labels[l] || FiAirspaceCardEditor.labels.en;
-      this._form.computeLabel = (s) => (s.section ? labels[`section_${s.section}`] : labels[s.name] || s.name);
-      this._form.addEventListener("value-changed", (ev) => {
-        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: ev.detail.value }, bubbles: true, composed: true }));
-      });
-      this.appendChild(this._form);
+      const makeForm = () => {
+        const form = document.createElement("ha-form");
+        form.computeLabel = (s) => (s.section ? labels[`section_${s.section}`] : labels[s.name] || s.name);
+        form.addEventListener("value-changed", (ev) => {
+          ev.stopPropagation();
+          this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: ev.detail.value }, bubbles: true, composed: true }));
+        });
+        return form;
+      };
+      // The location in a form of its own, so that the note about its radius comes right under it.
+      this._forms = [makeForm(), makeForm()];
+      this._noteEl = document.createElement("div");
+      this._noteEl.style.cssText = "margin: 8px 0 24px; font-size: 0.9em; line-height: 1.4; color: var(--secondary-text-color)";
+      this.append(this._forms[0], this._noteEl, this._forms[1]);
     }
     const defaults = kind === "map" ? FiAirspaceCard.defaults : FiAirspaceStatusCard.defaults;
-    this._form.hass = this._hass;
-    this._form.schema = FiAirspaceCardEditor.schemas[kind];
-    this._form.data = { ...defaults, ...this._config };
+    const [location, ...rest] = FiAirspaceCardEditor.schemas[kind];
+    this._schemas ??= [[location], rest];
+    this._forms.forEach((form, i) => {
+      form.hass = this._hass;
+      form.schema = this._schemas[i];
+      form.data = { ...defaults, ...this._config };
+    });
+    const note = this._note(l);
+    // Only when it changes, so that a state update does not replace the link under the pointer.
+    if (note !== this._noteText) {
+      this._noteText = note;
+      this._noteEl.innerHTML = note;
+    }
   }
 }
 
