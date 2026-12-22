@@ -27,7 +27,7 @@ Can I fly my drone here today? Follow the drone zones, prohibited, restricted an
 - **Active zones** and **NOTAMs** near you, with the details as attributes.
 - **Nearest restriction** and its distance.
 - **`fi_airspace_new_restriction` event** when a NOTAM sets up a new prohibited or restricted area near you, such as a restriction for a rescue operation.
-- **Aircraft and helicopters nearby** from the open [adsb.fi](https://adsb.fi) network or your own ADS-B receiver: how many there are, the nearest one, and each one's type, registration, altitude, speed and distance.
+- **Aircraft and helicopters nearby** from the open [adsb.fi](https://adsb.fi) network or your own ADS-B receiver: how many there are, the nearest one, and each one's type, registration and its country, altitude, speed and distance. A small icon before the name shows whether it is climbing, descending or flying level, and a flag where it is registered. The details add the altitude selected in the autopilot, and the wind and outside temperature up there, for the aircraft that send them.
 - **Flight tracks and routes:** the last 15 minutes of each aircraft's track, coloured by altitude, and the planned departure and destination airport where public route data knows the flight.
 - **`fi_airspace_aircraft_nearby` event** when a new aircraft enters the radius, for helicopter and low-flight notifications.
 - **Bird observations nearby** (optional) from [laji.fi](https://laji.fi), the Finnish Biodiversity Information Facility: recent bird observations within the radius on the map and in a list by species, and a **`fi_airspace_bird_species` event** when a species not seen in the chosen days turns up. Needs a free laji.fi access token.
@@ -106,8 +106,8 @@ Entity ids of the first location are `…fi_airspace_<key>`, those of other loca
 | `sensor.fi_airspace_nearest_restriction_distance` | distance in km | |
 | `sensor.fi_airspace_geojson` | time of the map data | `geojson`, for the map card |
 | `sensor.fi_airspace_last_updated` | time of the last update | `adapters_status` per source |
-| `sensor.fi_airspace_aircraft_count` | aircraft within the radius (not on the ground) | `helicopters`, `aircraft` (the 40 nearest with type, altitude, speed, route and track) |
-| `sensor.fi_airspace_nearest_aircraft` | callsign or registration of the nearest aircraft | `kind`, `type`, `registration`, `altitude_m`, `speed_kmh`, `distance_km`, `route` |
+| `sensor.fi_airspace_aircraft_count` | aircraft within the radius (not on the ground) | `helicopters`, `aircraft` (the 40 nearest with type, `country`, altitude, `vertical_rate_ms`, `selected_altitude_m`, `wind_speed_ms`, `wind_bearing`, `outside_temperature_c`, speed, route and track) |
+| `sensor.fi_airspace_nearest_aircraft` | callsign or registration of the nearest aircraft | `kind`, `type`, `registration`, `country`, `altitude_m`, `speed_kmh`, `distance_km`, `route` |
 
 | `sensor.fi_airspace_bird_observations` | bird observations within the radius in the chosen days | `species_count`, `species` (by species: observations, individuals, latest), `observations` (the 100 latest with species, count, date, place, distance and licence), `days` |
 | `sensor.fi_airspace_latest_bird` | species of the latest observation, in Home Assistant's language | `scientific_name`, `taxon`, `count`, `date`, `municipality`, `distance_km`, `bearing`, `license` |
@@ -159,6 +159,10 @@ Map card options (all optional; the visual editor has them too):
 With a kind or altitude filter the list heading shows how many are shown of all within the radius, for example *1 / 5*. The aircraft options are under their own heading in the visual editor.
 
 On the map each aircraft points the way it flies and is coloured by altitude: red and orange low, green around 2 km, blue and violet at cruising level. Tap one to see its details and the planned route, drawn as a dashed line to the destination.
+
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-fi-airspace/main/images/aircraft-list.png" alt="Aircraft list with climb, descent and level flight icons, country flags, and one aircraft's details" width="420"></p>
+
+The icon before an aircraft's name tells what it is doing: taking off means climbing, landing means descending and a plain aeroplane means level flight (less than 1 m/s up or down). It is left out when the aircraft does not send its vertical speed. The flag before the name is the country where the aircraft is registered, worked out from its ICAO address, so it can differ from the airline's or the departure country. The flags in the route are the airports' countries.
 
 Bird observations are small bird markers, darker green the newer they are. Tap one, or a species in the list, to highlight all observations of that species and see the latest ones with a link to the species on laji.fi.
 
@@ -234,7 +238,7 @@ Aircraft data: [adsb.fi](https://adsb.fi). Its open data is free for personal, n
 
 Bird observations: [laji.fi](https://laji.fi) / Finnish Biodiversity Information Facility (FinBIF). Each observation carries its own licence, CC BY 4.0 or CC BY-NC 4.0, shown in its `license` attribute; credit laji.fi when you share them. Observer names are not fetched. Sensitive species are coarsened or hidden by laji.fi itself, and observations less accurate than 1 km are left out.
 
-Details of the endpoints are in [docs/sources.md](docs/sources.md). The NOTAM and AIP parsing is based on [jesmak/finnish_airspace](https://github.com/jesmak/finnish_airspace) (MIT), see [NOTICE](NOTICE).
+Details of the endpoints are in [docs/sources.md](docs/sources.md). The NOTAM and AIP parsing is based on [jesmak/finnish_airspace](https://github.com/jesmak/finnish_airspace) (MIT), see [NOTICE](NOTICE). The flags are from [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (MIT).
 
 ## Troubleshooting
 
@@ -242,6 +246,7 @@ Details of the endpoints are in [docs/sources.md](docs/sources.md). The NOTAM an
 - **An area is shown but the status stays free.** The area starts above your height band, or it is not in force right now. Choose *Low airspace* or *All heights* in **Configure** if you need them.
 - **Heights look wrong.** Heights above sea level are compared with Home Assistant's elevation (**Settings → System → General**).
 - **No aircraft are shown.** `sensor.fi_airspace_aircraft_count` is unavailable when adsb.fi or your receiver cannot be reached. Aircraft on the ground and positions older than a minute are left out. With your own receiver, open the `aircraft.json` address in a browser on the same network to check it.
+- **An aircraft has no selected altitude, wind or temperature.** Not every aircraft sends them. The row is then left out.
 - **An aircraft has no route.** Not every callsign is in the public route data, and private and military flights usually are not.
 - **No bird observations.** `sensor.fi_airspace_bird_observations` is unavailable when laji.fi cannot be reached. If laji.fi refuses the token, the log says so: enter a new token in **Configure**. In winter and in sparsely watched places there can simply be few observations; try more days or a larger radius.
 - **The card is not found.** Clear the browser cache or reload the page after updating.

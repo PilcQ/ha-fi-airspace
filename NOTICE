@@ -8,3 +8,7 @@ same data at run time; aircraft positions come from adsb.fi (https://adsb.fi).
 The bird observations in tests/fixtures/laji_birds.json come from laji.fi, the
 Finnish Biodiversity Information Facility, and are licensed under CC BY 4.0
 (only CC BY records were kept, without observer names).
+The address blocks in custom_components/fi_airspace/icao_countries.py are built
+from vradarserver/standing-data, released under CC0 1.0.
+The flags in custom_components/fi_airspace/frontend/flags/ come from
+country-flag-icons under its MIT licence, LICENSES/country-flag-icons-MIT.txt.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -13,6 +14,7 @@ from custom_components.fi_airspace.aircraft import (
     Airport,
     Route,
     Trails,
+    aircraft_attributes,
     kind_of,
     normalise_callsign,
     parse_aircraft,
@@ -21,6 +23,7 @@ from custom_components.fi_airspace.aircraft import (
     parse_routes,
     plausible,
 )
+from custom_components.fi_airspace.icao_countries import country_of
 
 from .conftest import FIXTURES
 
@@ -165,3 +168,52 @@ def test_plausible_routes() -> None:
 @pytest.mark.parametrize(("km", "nm"), [(0.5, 1), (15, 9), (100, 54), (1000, 250)])
 def test_nautical_miles(km, nm) -> None:
     assert nautical_miles(km) == nm
+
+
+@pytest.mark.parametrize(
+    ("address", "country"),
+    [
+        ("460000", "FI"),
+        ("4a8000", "SE"),
+        ("5110ff", "EE"),
+        ("a12345", "US"),
+        ("345678", "ES"),
+        ("000000", None),
+        ("ffffff", None),
+        ("4d03c0", None),  # NATO
+        ("not hex", None),
+    ],
+)
+def test_country_of_registration(address: str, country: str | None) -> None:
+    assert country_of(address) == country
+
+
+def _one(**fields) -> dict:
+    item = {"hex": "461f2a", "lat": EFHK[0], "lon": EFHK[1], "alt_baro": 5000, "seen_pos": 1} | fields
+    return aircraft_attributes(parse_aircraft({"ac": [item]}, EFHK, 15)[0])
+
+
+def test_country_selected_altitude_wind_and_temperature() -> None:
+    a = _one(nav_altitude_mcp=10016, wd=270, ws=40, oat=-49)
+    assert a["country"] == "FI"
+    assert a["selected_altitude_m"] == 3053
+    assert a["wind_bearing"] == 270
+    assert a["wind_speed_ms"] == 20.6
+    assert a["outside_temperature_c"] == -49
+
+
+def test_what_the_aircraft_does_not_send_is_none() -> None:
+    a = _one(hex="~461f2a")
+    # An address that is not a real ICAO one tells no country.
+    assert a["hex"] == "461f2a" and a["country"] is None
+    for key in ("selected_altitude_m", "wind_speed_ms", "wind_bearing", "outside_temperature_c"):
+        assert a[key] is None
+
+
+def test_every_country_has_a_flag() -> None:
+    from custom_components.fi_airspace import icao_countries
+    from custom_components.fi_airspace.frontend import FLAGS_DIR, __file__ as frontend_file
+
+    folder = Path(frontend_file).parent / FLAGS_DIR
+    missing = {c for _, _, c in icao_countries._BLOCKS if not (folder / f"{c}.svg").is_file()}
+    assert not missing

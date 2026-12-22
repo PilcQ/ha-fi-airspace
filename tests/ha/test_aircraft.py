@@ -40,6 +40,8 @@ async def test_aircraft_near_the_airport(hass: HomeAssistant, sources, at_time) 
     assert fin["callsign"] == "FIN145"
     assert fin["route"]["codes"] == "EFHK–VTBS–YMML"
     assert [a["iata"] for a in fin["route"]["airports"]] == ["HEL", "BKK", "MEL"]
+    assert [a["country"] for a in fin["route"]["airports"]] == ["FI", "TH", "AU"]
+    assert heli["country"] == fin["country"] == "FI"
     assert fin["trail"] == [[fin["lat"], fin["lon"], fin["altitude_m"]]]
     nearest = hass.states.get(NEAREST)
     assert nearest.state == "FHM10"

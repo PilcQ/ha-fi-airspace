@@ -14,6 +14,8 @@ import math
 import re
 from typing import Any
 
+from .icao_countries import country_of
+
 FT = 0.3048
 KT_KMH = 1.852
 EARTH_R = 6371008.8
@@ -119,6 +121,8 @@ class Aircraft:
     lon: float
     callsign: str | None = None
     registration: str | None = None
+    # Where it is registered, ISO 3166-1 alpha-2.
+    country: str | None = None
     type_code: str | None = None
     description: str | None = None
     kind: str = KIND_PLANE
@@ -127,6 +131,12 @@ class Aircraft:
     speed_kmh: float | None = None
     track: float | None = None
     vertical_rate_ms: float | None = None
+    # The altitude set in the autopilot: where a climb or descent is going to end.
+    selected_altitude_m: float | None = None
+    # At the aircraft's height; wind_bearing is where the wind blows from.
+    wind_speed_ms: float | None = None
+    wind_bearing: float | None = None
+    outside_temperature_c: float | None = None
     squawk: str | None = None
     emergency: str | None = None
     military: bool = False
@@ -165,7 +175,15 @@ class Route:
         return {
             "codes": self.codes,
             "airports": [
-                {"code": a.code, "iata": a.iata, "name": a.name, "location": a.location, "lat": a.lat, "lon": a.lon}
+                {
+                    "code": a.code,
+                    "iata": a.iata,
+                    "name": a.name,
+                    "location": a.location,
+                    "country": a.country,
+                    "lat": a.lat,
+                    "lon": a.lon,
+                }
                 for a in self.airports
             ],
         }
@@ -253,6 +271,10 @@ def parse_aircraft(
         rate = _float(item.get("baro_rate"))
         if rate is None:
             rate = _float(item.get("geom_rate"))
+        # "~" marks an address that is not a real ICAO one, so it tells no country.
+        country = None if hex_code.startswith("~") else country_of(hex_code)
+        selected_ft = _float(item.get("nav_altitude_mcp"))
+        wind_kt = _float(item.get("ws"))
         hex_code = hex_code.lower().lstrip("~")
         out.append(
             Aircraft(
@@ -261,6 +283,7 @@ def parse_aircraft(
                 lon=round(lon, 5),
                 callsign=_text(item.get("flight")),
                 registration=_text(item.get("r")),
+                country=country,
                 type_code=_text(item.get("t")),
                 description=_text(item.get("desc")),
                 kind=kind,
@@ -269,6 +292,10 @@ def parse_aircraft(
                 speed_kmh=round(gs * KT_KMH) if gs is not None else None,
                 track=_float(item.get("track")),
                 vertical_rate_ms=round(rate * FT / 60, 1) if rate is not None else None,
+                selected_altitude_m=round(selected_ft * FT) if selected_ft is not None else None,
+                wind_speed_ms=round(wind_kt * KT_KMH / 3.6, 1) if wind_kt is not None else None,
+                wind_bearing=_float(item.get("wd")),
+                outside_temperature_c=_float(item.get("oat")),
                 squawk=_text(item.get("squawk")),
                 emergency=e if (e := _text(item.get("emergency"))) not in (None, "none") else None,
                 military=bool(int(item.get("dbFlags") or 0) & 1),
@@ -391,6 +418,7 @@ def aircraft_attributes(a: Aircraft) -> dict[str, Any]:
         "hex": a.hex,
         "callsign": a.callsign,
         "registration": a.registration,
+        "country": a.country,
         "type": a.type_code,
         "description": a.description,
         "kind": a.kind,
@@ -401,6 +429,10 @@ def aircraft_attributes(a: Aircraft) -> dict[str, Any]:
         "speed_kmh": a.speed_kmh,
         "track": a.track,
         "vertical_rate_ms": a.vertical_rate_ms,
+        "selected_altitude_m": a.selected_altitude_m,
+        "wind_speed_ms": a.wind_speed_ms,
+        "wind_bearing": a.wind_bearing,
+        "outside_temperature_c": a.outside_temperature_c,
         "squawk": a.squawk,
         "emergency": a.emergency,
         "military": a.military,

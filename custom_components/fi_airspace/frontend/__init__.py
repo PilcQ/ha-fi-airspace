@@ -14,6 +14,9 @@ _LOGGER = logging.getLogger(__name__)
 
 CARD_FILE = "fi-airspace-card.js"
 CARD_URL = f"/fi_airspace/{CARD_FILE}"
+# Country flags as small SVG files: Windows browsers do not draw flag emoji.
+FLAGS_DIR = "flags"
+FLAGS_URL = f"/fi_airspace/{FLAGS_DIR}"
 DATA_REGISTERED = "fi_airspace_card_registered"
 
 
@@ -36,10 +39,15 @@ async def async_register_card(hass: HomeAssistant) -> None:
         _LOGGER.debug("Frontend not loaded; dashboard cards not registered")
         return
     hass.data[DATA_REGISTERED] = True
-    path = str(Path(__file__).parent / CARD_FILE)
+    folder = Path(__file__).parent
     try:
         version = await hass.async_add_executor_job(card_version)
-        await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, path, False)])
+        await hass.http.async_register_static_paths(
+            [
+                StaticPathConfig(CARD_URL, str(folder / CARD_FILE), False),
+                StaticPathConfig(FLAGS_URL, str(folder / FLAGS_DIR), True),
+            ]
+        )
     except RuntimeError as err:
         # The path is already served (for example after a reload); the card still works.
         _LOGGER.debug("Card path already registered: %s", err)

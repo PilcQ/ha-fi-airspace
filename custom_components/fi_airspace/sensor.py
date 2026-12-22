@@ -149,7 +149,22 @@ AIRCRAFT_SENSORS: tuple[AircraftSensorDescription, ...] = (
         key="nearest_aircraft",
         value=lambda v: v.nearest.label if v.nearest else None,
         attributes=_nearest_aircraft_attrs,
-        unrecorded=frozenset({"route", "lat", "lon", "track", "bearing", "vertical_rate_ms", "speed_kmh", "hex"}),
+        unrecorded=frozenset(
+            {
+                "route",
+                "lat",
+                "lon",
+                "track",
+                "bearing",
+                "vertical_rate_ms",
+                "speed_kmh",
+                "hex",
+                "selected_altitude_m",
+                "wind_speed_ms",
+                "wind_bearing",
+                "outside_temperature_c",
+            }
+        ),
     ),
 )
 
