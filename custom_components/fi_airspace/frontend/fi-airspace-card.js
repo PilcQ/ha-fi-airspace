@@ -6,7 +6,7 @@
  * - custom:fi-airspace-status-card  a compact tile: free / caution / restricted and the nearest restriction
  */
 
-const CARD_VERSION = "0.4.1";
+const CARD_VERSION = "0.5.0";
 const DOMAIN = "fi_airspace";
 
 export const COLORS = {
@@ -38,7 +38,7 @@ const STRINGS = {
     new: "NEW", no_device: "Suomen ilmatila integration not found. Add it first.",
     disclaimer: "For guidance only. Check Fintraffic and Traficom before flying.",
     link_ais: "NOTAM bulletin on ais.fi", link_uas: "Fintraffic Sky map",
-    zoom_in: "Zoom in", zoom_out: "Zoom out", recenter: "Back to the area",
+    zoom_in: "Zoom in", zoom_out: "Zoom out", recenter: "Back to the area", fullscreen: "Full screen", close: "Close",
     zones_list: "Areas nearby", show_more: "Show", show_less: "Hide",
     aircraft: "Aircraft nearby", aircraft_none: "No aircraft within the radius right now.",
     aircraft_off: "Aircraft data is not available right now.",
@@ -73,7 +73,7 @@ const STRINGS = {
     new: "UUSI", no_device: "Suomen ilmatila -integraatiota ei löytynyt. Lisää se ensin.",
     disclaimer: "Suuntaa antava. Tarkista Fintrafficin ja Traficomin tiedot ennen lentoa.",
     link_ais: "NOTAM-bulletiini (ais.fi)", link_uas: "Fintraffic Sky -kartta",
-    zoom_in: "Lähennä", zoom_out: "Loitonna", recenter: "Takaisin alueeseen",
+    zoom_in: "Lähennä", zoom_out: "Loitonna", recenter: "Takaisin alueeseen", fullscreen: "Koko näyttö", close: "Sulje",
     zones_list: "Alueet lähellä", show_more: "Näytä", show_less: "Piilota",
     aircraft: "Lentokoneet lähellä", aircraft_none: "Säteellä ei ole juuri nyt lentokoneita.",
     aircraft_off: "Lentokonetietoja ei juuri nyt saada.",
@@ -108,7 +108,7 @@ const STRINGS = {
     new: "NY", no_device: "Integrationen Suomen ilmatila hittades inte. Lägg till den först.",
     disclaimer: "Endast vägledande. Kontrollera Fintraffic och Traficom innan du flyger.",
     link_ais: "NOTAM-bulletin (ais.fi)", link_uas: "Fintraffic Sky-karta",
-    zoom_in: "Zooma in", zoom_out: "Zooma ut", recenter: "Tillbaka till området",
+    zoom_in: "Zooma in", zoom_out: "Zooma ut", recenter: "Tillbaka till området", fullscreen: "Helskärm", close: "Stäng",
     zones_list: "Områden i närheten", show_more: "Visa", show_less: "Dölj",
     aircraft: "Flygplan i närheten", aircraft_none: "Inga flygplan inom radien just nu.",
     aircraft_off: "Flygplansdata är inte tillgänglig just nu.",
@@ -505,12 +505,14 @@ const MAP_STYLE = `
   .map .controls button { width: 32px; height: 32px; font-size: 20px; line-height: 1; padding: 0;
                           display: flex; align-items: center; justify-content: center; }
   .map .controls ha-icon { --mdc-icon-size: 18px; }
-  .map .popup { position: absolute; z-index: 3; min-width: 170px; max-width: 240px; padding: 10px 12px; border-radius: 12px;
-                background: var(--card-background-color, #fff); color: var(--primary-text-color);
-                box-shadow: 0 4px 16px rgba(0,0,0,.3); cursor: default; font-size: 0.88em; }
-  .map .popup .pname { display: flex; align-items: center; gap: 6px; font-weight: 600; }
-  .map .popup .more { margin-top: 8px; width: 100%; padding: 6px; box-shadow: none;
-                      background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+  .map .info { position: absolute; z-index: 3; left: 8px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: min(320px, calc(100% - 16px));
+               box-sizing: border-box; padding: 10px 12px; border-radius: 12px; background: var(--card-background-color, #fff);
+               color: var(--primary-text-color); box-shadow: 0 4px 16px rgba(0,0,0,.3); cursor: default; font-size: 0.88em; }
+  .map .info .name { font-weight: 600; }
+  .map.full { position: fixed; inset: 0; z-index: 2147483000; margin: 0; border-radius: 0; touch-action: none; }
+  .map.full .controls { top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); }
+  .map.full .legend { top: calc(8px + env(safe-area-inset-top, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); }
+  .map.full .attr { padding-bottom: calc(1px + env(safe-area-inset-bottom, 0px)); }
   .map .attr { position: absolute; z-index: 2; right: 0; bottom: 0; padding: 1px 6px; font-size: 10px;
                background: rgba(255,255,255,.75); color: #333; border-top-left-radius: 6px; }
   .map .attr a { color: inherit; }
@@ -520,18 +522,21 @@ const MAP_STYLE = `
 
 /** The map inside the airspace card: tiles, the radius, the zones as SVG polygons and the home. */
 class AirspaceMap {
-  constructor(el, card) {
+  constructor(el, card, full = false) {
     this.el = el;
     this.card = card;
+    this.full = full;
+    el.classList.toggle("full", full);
     this.tiles = new Map(); // "z/x/y" -> <img>
     this.view = null; // {lat, lon, z}; null = fit the area
     this.selected = null; // zone id
     el.tabIndex = 0;
-    el.innerHTML = `<div class="tiles"></div><svg class="zones"></svg><svg class="air"></svg><div class="pins"></div><div class="birds"></div><div class="planes"></div><div class="legend"></div>
+    el.innerHTML = `<div class="tiles"></div><svg class="zones"></svg><svg class="air"></svg><div class="pins"></div><div class="birds"></div><div class="planes"></div><div class="legend"></div><div class="info" hidden></div>
       <div class="controls">
         <button class="zin" type="button">+</button>
         <button class="zout" type="button">−</button>
         <button class="fit" type="button"><ha-icon icon="mdi:crosshairs-gps"></ha-icon></button>
+        <button class="full-btn" type="button"><ha-icon icon="${full ? "mdi:close" : "mdi:fullscreen"}"></ha-icon></button>
       </div>
       <div class="attr"><span class="birdattr"></span><span class="acattr"></span>${OSM_ATTRIBUTION}</div>`;
     el.querySelector(".zin").addEventListener("click", () => this.zoomBy(1));
@@ -540,11 +545,7 @@ class AirspaceMap {
       this.view = null;
       this.draw();
     });
-    el.addEventListener("dblclick", (ev) => {
-      if (ev.target.closest(".controls, .popup")) return;
-      const r = el.getBoundingClientRect();
-      this.zoomBy(1, ev.clientX - r.left, ev.clientY - r.top);
-    });
+    el.querySelector(".full-btn").addEventListener("click", () => (full ? card._closeFullMap() : card._openFullMap()));
     el.addEventListener(
       "wheel",
       (ev) => {
@@ -563,7 +564,10 @@ class AirspaceMap {
         this.panBy(step[0], step[1]);
       } else if (ev.key === "+" || ev.key === "=") this.zoomBy(1);
       else if (ev.key === "-") this.zoomBy(-1);
-      else if (ev.key === "Escape") this.card._select(null);
+      else if (ev.key === "Escape") {
+        if (full && !this.selected) card._closeFullMap();
+        else card._select(null);
+      }
     });
     this.setupDrag();
     this.resize = new ResizeObserver(() => this.draw());
@@ -576,30 +580,45 @@ class AirspaceMap {
     let moved = false;
     let pinch = null;
     let downTarget = null;
+    let lastTap = null;
     el.addEventListener("pointerdown", (ev) => {
-      if (ev.target.closest(".controls, .popup, .attr")) return;
+      if (ev.target.closest(".controls, .info, .attr")) return;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       moved = false;
       downTarget = ev.composedPath()[0];
-      // Touch: one finger scrolls the dashboard (touch-action: pan-y), two pan and zoom.
-      if (ev.pointerType !== "touch" || pointers.size === 2) el.setPointerCapture(ev.pointerId);
+      // Touch in the card: one finger scrolls the dashboard (touch-action: pan-y) and
+      // two fingers move and zoom the map. In full screen one finger moves it too.
+      if (ev.pointerType !== "touch" || this.full) el.setPointerCapture(ev.pointerId);
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
-        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) };
+        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+        for (const id of pointers.keys()) {
+          try {
+            el.setPointerCapture(id);
+          } catch (_e) {
+            // The first finger may have been taken by page scrolling already.
+          }
+        }
       }
     });
     el.addEventListener("pointermove", (ev) => {
       const prev = pointers.get(ev.pointerId);
       if (!prev) return;
-      if (ev.pointerType === "touch" && pointers.size < 2) return;
       const cur = { x: ev.clientX, y: ev.clientY };
       pointers.set(ev.pointerId, cur);
+      if (ev.pointerType === "touch" && !this.full && pointers.size < 2) return;
       if (pointers.size === 2 && pinch) {
         const [a, b] = [...pointers.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        // Both fingers moving together drag the map; spreading or pinching zooms.
+        if (mx !== pinch.mx || my !== pinch.my) this.panBy(pinch.mx - mx, pinch.my - my);
+        pinch.mx = mx;
+        pinch.my = my;
         if (Math.abs(Math.log2(d / pinch.d)) >= 0.6) {
           const r = el.getBoundingClientRect();
-          this.zoomBy(d > pinch.d ? 1 : -1, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+          this.zoomBy(d > pinch.d ? 1 : -1, mx - r.left, my - r.top);
           pinch.d = d;
         }
         moved = true;
@@ -623,7 +642,15 @@ class AirspaceMap {
         const bird = downTarget?.closest?.("[data-bird]");
         const zone = downTarget?.closest?.("[data-zone]");
         this.card._select(ac ? `ac:${ac.dataset.ac}` : bird ? `bird:${bird.dataset.bird}` : zone ? zone.dataset.zone : null);
-      }
+        // Double-click or double-tap zooms in. Counted here because the browser sends no
+        // dblclick when the first click redraws the area or aircraft under the pointer.
+        const tap = { x: ev.clientX, y: ev.clientY, at: ev.timeStamp };
+        if (lastTap && tap.at - lastTap.at < 400 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 24) {
+          const r = el.getBoundingClientRect();
+          this.zoomBy(1, tap.x - r.left, tap.y - r.top);
+          lastTap = null;
+        } else lastTap = tap;
+      } else lastTap = null;
     };
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
@@ -642,6 +669,7 @@ class AirspaceMap {
       // Aircraft move every few seconds: redraw only them, not the tiles and zones.
       this.drawAircraft();
       this.drawLegend();
+      this.drawInfo();
     }
     if (birdsChanged && !changed && options.key === this.optionsKey) this.drawBirds();
   }
@@ -689,6 +717,16 @@ class AirspaceMap {
     this.drawZones();
     this.drawBirds();
     this.drawAircraft();
+    this.drawInfo();
+  }
+
+  /** Full screen covers the list, so what was tapped is described on the map itself. */
+  drawInfo() {
+    if (!this.full) return;
+    const info = this.el.querySelector(".info");
+    const html = this.selected ? this.card._infoHtml(this.selected) : "";
+    info.hidden = !html;
+    info.innerHTML = html;
   }
 
   draw() {
@@ -708,12 +746,14 @@ class AirspaceMap {
     this.drawBirds();
     this.drawAircraft();
     this.drawLegend();
+    this.drawInfo();
     this.el.classList.toggle("dark", this.options.dark);
     this.el.classList.toggle("own-tiles", Boolean(this.options.tile_url));
     const tr = this.options.text;
     this.el.querySelector(".zin").title = tr.zoom_in;
     this.el.querySelector(".zout").title = tr.zoom_out;
     this.el.querySelector(".fit").title = tr.recenter;
+    this.el.querySelector(".full-btn").title = this.full ? tr.close : tr.fullscreen;
   }
 
   drawTiles(view, c, w, h) {
@@ -1207,6 +1247,7 @@ class FiAirspaceCard extends BaseCard {
     // A tap on the map opens the list section of what was tapped, so its details show.
     if (this._selected) this._setOpen(sectionOf(this._selected), true);
     this._map?.select(this._selected);
+    this._fullMap?.select(this._selected);
     this._renderList();
   }
 
@@ -1280,6 +1321,7 @@ class FiAirspaceCard extends BaseCard {
     const theme = this._config.map_theme;
     const dark = theme === "dark" || (theme !== "light" && Boolean(this._hass.themes?.darkMode));
     this._map.selected = this._selected;
+    if (this._fullMap) this._fullMap.selected = this._selected;
     const key = [data.lat, data.lon, data.radius, data.updated, data.features.map((f) => `${f.id}:${f.properties.active}`).join(",")].join("|");
     const airKey = data.aircraft.map((a) => `${a.hex}:${a.lat}:${a.lon}:${a.altitude_m}:${a.trail?.length}:${a.route ? 1 : 0}:${flightPhase(a)}`).join(",");
     const aircraft = this._config.show_aircraft !== false;
@@ -1290,16 +1332,82 @@ class FiAirspaceCard extends BaseCard {
     const c = this._config;
     const birdKey = data.birds.map((o) => o.id).join(",");
     const birds = c.show_birds !== false;
-    this._map.update(
-      { ...data, key, airKey, birdKey },
-      { key: [dark, l, c.tile_url, c.map_zoom, c.legend, aircraft, trails, imperial(this._hass), c.show_zones, c.show_routes,
-              c.aircraft_labels, birds].join("|"),
-        birds, birdAttribution: `${esc(t(l, "attr_birds"))}: <a href="https://laji.fi" target="_blank" rel="noopener">laji.fi</a> · `,
-        zones: c.show_zones !== false, routes: c.show_routes !== false, labels: c.aircraft_labels,
-        dark, zoom: this._config.map_zoom, tile_url: this._config.tile_url, legend: this._config.legend, text: STRINGS[l],
-        aircraft, trails, acAttribution: `${link} · `, altMax: altitudeText(this._hass, 12000),
-        formatAlt: (m) => altitudeText(this._hass, m) },
-    );
+    this._mapArgs = [
+        { ...data, key, airKey, birdKey },
+        { key: [dark, l, c.tile_url, c.map_zoom, c.legend, aircraft, trails, imperial(this._hass), c.show_zones, c.show_routes,
+                c.aircraft_labels, birds].join("|"),
+          birds, birdAttribution: `${esc(t(l, "attr_birds"))}: <a href="https://laji.fi" target="_blank" rel="noopener">laji.fi</a> · `,
+          zones: c.show_zones !== false, routes: c.show_routes !== false, labels: c.aircraft_labels,
+          dark, zoom: this._config.map_zoom, tile_url: this._config.tile_url, legend: this._config.legend, text: STRINGS[l],
+          aircraft, trails, acAttribution: `${link} · `, altMax: altitudeText(this._hass, 12000),
+          formatAlt: (m) => altitudeText(this._hass, m) },
+    ];
+    this._map.update(...this._mapArgs);
+    this._fullMap?.update(...this._mapArgs);
+  }
+
+  /**
+   * The map over the whole screen, where one finger moves it. It lives on the
+   * page body, outside the dashboard, so no card layout can clip it.
+   */
+  _openFullMap() {
+    if (this._fullHost || !this._mapArgs) return;
+    const host = document.createElement("div");
+    host.setAttribute("data-fi-airspace-full-map", "");
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = `<style>${STYLE}</style><div class="map"></div>`;
+    document.body.appendChild(host);
+    this._fullHost = host;
+    this._fullMap = new AirspaceMap(root.querySelector(".map"), this, true);
+    this._fullMap.view = this._map?.view ? { ...this._map.view } : null;
+    this._fullMap.selected = this._selected;
+    this._fullMap.update(...this._mapArgs);
+    this._fullMap.el.focus();
+  }
+
+  _closeFullMap() {
+    if (!this._fullHost) return;
+    this._fullMap.destroy();
+    this._fullHost.remove();
+    this._fullHost = undefined;
+    this._fullMap = undefined;
+  }
+
+  /** The selected aircraft, bird species or area in a few lines, for the full screen map. */
+  _infoHtml(id) {
+    const l = lang(this._hass);
+    const hass = this._hass;
+    const d = this._data;
+    const box = (head, lines) =>
+      `<div class="name">${head}</div>${lines.filter(Boolean).map((x) => `<div class="sub">${esc(x)}</div>`).join("")}`;
+    const join = (...parts) => parts.filter(Boolean).join(" · ");
+    if (id.startsWith("ac:")) {
+      const a = d.aircraft.find((x) => `ac:${x.hex}` === id);
+      if (!a) return "";
+      return box(`${flag(l, a.country)} ${esc(acLabel(a))}`, [
+        a.description || a.type || t(l, `ac_${a.kind}`),
+        join(a.on_ground ? t(l, "on_ground") : altitudeText(hass, a.altitude_m, true), speedText(hass, a.speed_kmh)),
+        (a.route?.airports || []).map((p) => p.location || p.name || p.iata || p.code).join(" – "),
+        distanceText(hass, l, a.distance_km),
+      ]);
+    }
+    if (id.startsWith("bird:")) {
+      const s = d.birdSpecies.find((x) => `bird:${x.taxon}` === id);
+      if (!s) return "";
+      const latest = d.birds.find((o) => o.taxon === s.taxon);
+      return box(esc(s.species), [
+        join(t(l, "bird_obs", { n: formatNumber(hass, s.observations, 0) }), latest?.when || s.latest),
+        distanceText(hass, l, s.distance_km),
+      ]);
+    }
+    const z = d.zones.find((x) => x.id === id);
+    if (!z) return "";
+    return box(esc(z.name), [
+      join(typeText(l, z), t(l, `kind_${colorKey(z)}`)),
+      `${z.lower} – ${z.upper}`,
+      validityText(hass, l, z),
+      distanceText(hass, l, z.dist_km),
+    ]);
   }
 
   _renderList() {
@@ -1458,6 +1566,7 @@ class FiAirspaceCard extends BaseCard {
   }
 
   disconnectedCallback() {
+    this._closeFullMap();
     this._map?.destroy();
     this._map = undefined;
     const holder = this.shadowRoot?.getElementById("map");
