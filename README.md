@@ -140,6 +140,7 @@ Map card options (all optional; the visual editor has them too):
 | `map_aspect_ratio` | `4:3` | map shape: `4:3`, `16:9`, `1:1`, `3:4` (tall) or `2:1` |
 | `map_zoom` | fits the radius | |
 | `map_theme` | `auto` | `auto`, `light` or `dark` |
+| `touch_pan` | `one_finger` | moving the map on a phone: `one_finger`, or `two_fingers` so that one finger scrolls the page |
 | `tile_url` | OpenStreetMap | your own tile server |
 | `show_zones` | `true` | the areas on the map |
 | `show_aircraft` | `true` | aircraft on the map and in the list |
@@ -164,7 +165,7 @@ On the map each aircraft points the way it flies and is coloured by altitude: re
 
 The icon before an aircraft's name tells what it is doing: taking off means climbing, landing means descending and a plain aeroplane means level flight (less than 1 m/s up or down). It is left out when the aircraft does not send its vertical speed. The flag before the name is the country where the aircraft is registered, worked out from its ICAO address, so it can differ from the airline's or the departure country. The flags in the route are the airports' countries.
 
-On a phone, **two fingers** move and zoom the map while one finger still scrolls the dashboard. The **full screen** button opens the map over the whole screen, where one finger moves it and a tap shows the aircraft's, area's or bird's details on the map; close it with ✕. With a mouse, drag to move and use **+ / −**, double-click or Ctrl + mouse wheel to zoom. The target button goes back to the area.
+On a phone, **one finger** moves the map and two fingers zoom it. The page does not scroll when you swipe on the map, so scroll it from beside the map or from another card. If you would rather scroll the page over the map, set **Moving the map on a phone** to *Two fingers* in the card editor (`touch_pan: two_fingers`): then two fingers move and zoom the map and one finger scrolls the page. The **full screen** button opens the map over the whole screen, where one finger always moves it and a tap shows the aircraft's, area's or bird's details on the map; close it with ✕. With a mouse, drag to move and use **+ / −**, double-click or Ctrl + mouse wheel to zoom. The target button goes back to the area.
 
 Bird observations are small bird markers, darker green the newer they are. Tap one, or a species in the list, to highlight all observations of that species and see the latest ones with a link to the species on laji.fi.
 
