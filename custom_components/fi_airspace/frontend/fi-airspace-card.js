@@ -6,7 +6,7 @@
  * - custom:fi-airspace-status-card  a compact tile: free / caution / restricted and the nearest restriction
  */
 
-const CARD_VERSION = "0.6.0";
+const CARD_VERSION = "0.6.3";
 const DOMAIN = "fi_airspace";
 
 export const COLORS = {
@@ -1789,7 +1789,8 @@ class FiAirspaceCardEditor extends HTMLElement {
   }
 }
 
-if (!customElements.get("fi-airspace-card")) {
+const registerCard = () => {
+  if (customElements.get("fi-airspace-card")) return;
   customElements.define("fi-airspace-card", FiAirspaceCard);
   customElements.define("fi-airspace-status-card", FiAirspaceStatusCard);
   customElements.define("fi-airspace-card-editor", FiAirspaceCardEditor);
@@ -1811,4 +1812,12 @@ if (!customElements.get("fi-airspace-card")) {
     },
   );
   console.info(`%c FI-AIRSPACE-CARD %c ${CARD_VERSION} `, "color:#fff;background:#0b5394;font-weight:700", "color:#0b5394;background:#fff");
+};
+
+// Home Assistant swaps window.customElements for its own registry while it starts, and a
+// card defined before that is lost ("Custom element doesn't exist"). So wait for the app.
+if (document.querySelector("home-assistant") && !customElements.get("home-assistant")) {
+  customElements.whenDefined("home-assistant").then(registerCard);
+} else {
+  registerCard();
 }
