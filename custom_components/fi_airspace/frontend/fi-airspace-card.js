@@ -6,7 +6,7 @@
  * - custom:fi-airspace-status-card  a compact tile: free / caution / restricted and the nearest restriction
  */
 
-const CARD_VERSION = "0.5.0";
+const CARD_VERSION = "0.6.0";
 const DOMAIN = "fi_airspace";
 
 export const COLORS = {
@@ -448,6 +448,8 @@ export function tileUrl(template, z, x, y) {
 const MAP_STYLE = `
   .map { position: relative; margin: 12px 0 0; border-radius: 12px; overflow: hidden; touch-action: pan-y;
          user-select: none; cursor: grab; background: #e8e4dc; outline: none; }
+  /* One finger moves the map: the browser must not scroll the page from anything on it. */
+  .map.one-finger, .map.one-finger * { touch-action: none; }
   .map.dark { background: #262b30; }
   .map[hidden] { display: none; }
   .map:active { cursor: grabbing; }
@@ -509,7 +511,7 @@ const MAP_STYLE = `
                box-sizing: border-box; padding: 10px 12px; border-radius: 12px; background: var(--card-background-color, #fff);
                color: var(--primary-text-color); box-shadow: 0 4px 16px rgba(0,0,0,.3); cursor: default; font-size: 0.88em; }
   .map .info .name { font-weight: 600; }
-  .map.full { position: fixed; inset: 0; z-index: 2147483000; margin: 0; border-radius: 0; touch-action: none; }
+  .map.full { position: fixed; inset: 0; z-index: 2147483000; margin: 0; border-radius: 0; }
   .map.full .controls { top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); }
   .map.full .legend { top: calc(8px + env(safe-area-inset-top, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); }
   .map.full .attr { padding-bottom: calc(1px + env(safe-area-inset-bottom, 0px)); }
@@ -527,6 +529,7 @@ class AirspaceMap {
     this.card = card;
     this.full = full;
     el.classList.toggle("full", full);
+    this.setOneFinger(true);
     this.tiles = new Map(); // "z/x/y" -> <img>
     this.view = null; // {lat, lon, z}; null = fit the area
     this.selected = null; // zone id
@@ -574,6 +577,12 @@ class AirspaceMap {
     this.resize.observe(el);
   }
 
+  /** Touch in the card: one finger moves the map, or scrolls the page and two fingers move the map. */
+  setOneFinger(on) {
+    this.oneFinger = on || this.full; // in full screen there is nothing to scroll
+    this.el.classList.toggle("one-finger", this.oneFinger);
+  }
+
   setupDrag() {
     const el = this.el;
     const pointers = new Map();
@@ -586,9 +595,8 @@ class AirspaceMap {
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       moved = false;
       downTarget = ev.composedPath()[0];
-      // Touch in the card: one finger scrolls the dashboard (touch-action: pan-y) and
-      // two fingers move and zoom the map. In full screen one finger moves it too.
-      if (ev.pointerType !== "touch" || this.full) el.setPointerCapture(ev.pointerId);
+      // With two-finger moving, one finger is left to the browser to scroll the page (touch-action: pan-y).
+      if (ev.pointerType !== "touch" || this.oneFinger) el.setPointerCapture(ev.pointerId);
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
@@ -606,7 +614,7 @@ class AirspaceMap {
       if (!prev) return;
       const cur = { x: ev.clientX, y: ev.clientY };
       pointers.set(ev.pointerId, cur);
-      if (ev.pointerType === "touch" && !this.full && pointers.size < 2) return;
+      if (ev.pointerType === "touch" && !this.oneFinger && pointers.size < 2) return;
       if (pointers.size === 2 && pinch) {
         const [a, b] = [...pointers.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -626,7 +634,8 @@ class AirspaceMap {
       }
       const dx = cur.x - prev.x;
       const dy = cur.y - prev.y;
-      if (!moved && Math.hypot(dx, dy) < 3) {
+      // A fingertip shakes more than a mouse: a tap must not turn into a drag.
+      if (!moved && Math.hypot(dx, dy) < (ev.pointerType === "touch" ? 8 : 3)) {
         pointers.set(ev.pointerId, prev);
         return;
       }
@@ -1221,7 +1230,7 @@ class BaseCard extends HTMLElement {
 
 class FiAirspaceCard extends BaseCard {
   static defaults = {
-    show_map: true, show_list: true, list_count: 20, map_aspect_ratio: "4:3", map_theme: "auto", legend: true,
+    show_map: true, show_list: true, list_count: 20, map_aspect_ratio: "4:3", map_theme: "auto", touch_pan: "one_finger", legend: true,
     show_zones: true, show_aircraft: true, show_planes: true, show_helicopters: true, show_other_aircraft: true,
     show_trails: true, trail_minutes: 15, show_routes: true, aircraft_labels: "auto", show_aircraft_list: true, aircraft_count: 10,
     show_birds: true, bird_count: 10,
@@ -1318,6 +1327,7 @@ class FiAirspaceCard extends BaseCard {
     const [rw, rh] = String(this._config.map_aspect_ratio || "4:3").split(":").map(Number);
     holder.style.aspectRatio = `${rw || 4} / ${rh || 3}`;
     if (!this._map) this._map = new AirspaceMap(holder, this);
+    this._map.setOneFinger(this._config.touch_pan !== "two_fingers");
     const theme = this._config.map_theme;
     const dark = theme === "dark" || (theme !== "light" && Boolean(this._hass.themes?.darkMode));
     this._map.selected = this._selected;
@@ -1347,7 +1357,7 @@ class FiAirspaceCard extends BaseCard {
   }
 
   /**
-   * The map over the whole screen, where one finger moves it. It lives on the
+   * The map over the whole screen, where one finger always moves it. It lives on the
    * page body, outside the dashboard, so no card layout can clip it.
    */
   _openFullMap() {
@@ -1653,6 +1663,7 @@ class FiAirspaceCardEditor extends HTMLElement {
       { name: "zones_open", selector: { boolean: {} } },
       { name: "map_aspect_ratio", selector: { select: { mode: "dropdown", options: ["4:3", "16:9", "1:1", "3:4", "2:1"] } } },
       { name: "map_theme", selector: { select: { mode: "dropdown", options: ["auto", "light", "dark"] } } },
+      { name: "touch_pan", selector: { select: { mode: "dropdown", options: ["one_finger", "two_fingers"] } } },
       { name: "map_zoom", selector: { number: { min: MIN_ZOOM, max: MAX_ZOOM, mode: "box" } } },
       { name: "tile_url", selector: { text: {} } },
       { name: "show_zones", selector: { boolean: {} } },
@@ -1690,9 +1701,15 @@ class FiAirspaceCardEditor extends HTMLElement {
   };
 
   static labels = {
-    en: { device_id: "Location", title: "Title", show_map: "Show map", legend: "Show legend", show_list: "Show list", list_count: "Areas in the list", map_aspect_ratio: "Map shape", map_theme: "Map style", map_zoom: "Map zoom (empty = fit the radius)", tile_url: "Own map tiles URL (optional)", show_stats: "Show nearest restriction and counts", show_aircraft: "Show aircraft", show_trails: "Show flight trails", aircraft_count: "Aircraft in the list", show_zones: "Show areas on the map", show_planes: "Aeroplanes", show_helicopters: "Helicopters", show_other_aircraft: "Gliders, balloons, ultralights and others", aircraft_max_altitude: "Only aircraft below (empty = all)", trail_minutes: "Trail length", show_routes: "Show the selected aircraft's route", aircraft_labels: "Labels on the map (auto = up to 12 aircraft)", show_aircraft_list: "Show aircraft list", section_aircraft: "Aircraft", section_birds: "Birds", show_birds: "Show bird observations", bird_count: "Species in the list", zones_open: "Areas list open at start", aircraft_open: "Aircraft list open at start", birds_open: "Bird list open at start" },
-    fi: { device_id: "Sijainti", title: "Otsikko", show_map: "Näytä kartta", legend: "Näytä selite", show_list: "Näytä lista", list_count: "Alueita listassa", map_aspect_ratio: "Kartan muoto", map_theme: "Kartan tyyli", map_zoom: "Kartan zoomaus (tyhjä = säde mahtuu)", tile_url: "Oma karttapalvelin (valinnainen)", show_stats: "Näytä lähin rajoitus ja määrät", show_aircraft: "Näytä lentokoneet", show_trails: "Näytä lentojäljet", aircraft_count: "Koneita listassa", show_zones: "Näytä alueet kartalla", show_planes: "Lentokoneet", show_helicopters: "Helikopterit", show_other_aircraft: "Purjekoneet, pallot, ultrakevyet ja muut", aircraft_max_altitude: "Vain tätä matalammalla (tyhjä = kaikki)", trail_minutes: "Lentojäljen pituus", show_routes: "Näytä valitun koneen reitti", aircraft_labels: "Nimet kartalla (auto = enintään 12 konetta)", show_aircraft_list: "Näytä konelista", section_aircraft: "Lentokoneet ja helikopterit", section_birds: "Linnut", show_birds: "Näytä lintuhavainnot", bird_count: "Lajeja listassa", zones_open: "Aluelista auki aluksi", aircraft_open: "Konelista auki aluksi", birds_open: "Lintulista auki aluksi" },
-    sv: { device_id: "Plats", title: "Rubrik", show_map: "Visa karta", legend: "Visa teckenförklaring", show_list: "Visa lista", list_count: "Områden i listan", map_aspect_ratio: "Kartans form", map_theme: "Kartstil", map_zoom: "Kartans zoom (tomt = radien ryms)", tile_url: "Egen kartserver (valfri)", show_stats: "Visa närmaste begränsning och antal", show_aircraft: "Visa flygplan", show_trails: "Visa flygspår", aircraft_count: "Flygplan i listan", show_zones: "Visa områden på kartan", show_planes: "Flygplan", show_helicopters: "Helikoptrar", show_other_aircraft: "Segelflyg, ballonger, ultralätta och andra", aircraft_max_altitude: "Bara under (tomt = alla)", trail_minutes: "Spårets längd", show_routes: "Visa det valda flygplanets rutt", aircraft_labels: "Namn på kartan (auto = högst 12 flygplan)", show_aircraft_list: "Visa flygplanslista", section_aircraft: "Flygplan och helikoptrar", section_birds: "Fåglar", show_birds: "Visa fågelobservationer", bird_count: "Arter i listan", zones_open: "Områdeslistan öppen från början", aircraft_open: "Flygplanslistan öppen från början", birds_open: "Fågellistan öppen från början" },
+    en: { device_id: "Location", title: "Title", show_map: "Show map", legend: "Show legend", show_list: "Show list", list_count: "Areas in the list", map_aspect_ratio: "Map shape", map_theme: "Map style", touch_pan: "Moving the map on a phone", map_zoom: "Map zoom (empty = fit the radius)", tile_url: "Own map tiles URL (optional)", show_stats: "Show nearest restriction and counts", show_aircraft: "Show aircraft", show_trails: "Show flight trails", aircraft_count: "Aircraft in the list", show_zones: "Show areas on the map", show_planes: "Aeroplanes", show_helicopters: "Helicopters", show_other_aircraft: "Gliders, balloons, ultralights and others", aircraft_max_altitude: "Only aircraft below (empty = all)", trail_minutes: "Trail length", show_routes: "Show the selected aircraft's route", aircraft_labels: "Labels on the map (auto = up to 12 aircraft)", show_aircraft_list: "Show aircraft list", section_aircraft: "Aircraft", section_birds: "Birds", show_birds: "Show bird observations", bird_count: "Species in the list", zones_open: "Areas list open at start", aircraft_open: "Aircraft list open at start", birds_open: "Bird list open at start" },
+    fi: { device_id: "Sijainti", title: "Otsikko", show_map: "Näytä kartta", legend: "Näytä selite", show_list: "Näytä lista", list_count: "Alueita listassa", map_aspect_ratio: "Kartan muoto", map_theme: "Kartan tyyli", touch_pan: "Kartan liikutus puhelimella", map_zoom: "Kartan zoomaus (tyhjä = säde mahtuu)", tile_url: "Oma karttapalvelin (valinnainen)", show_stats: "Näytä lähin rajoitus ja määrät", show_aircraft: "Näytä lentokoneet", show_trails: "Näytä lentojäljet", aircraft_count: "Koneita listassa", show_zones: "Näytä alueet kartalla", show_planes: "Lentokoneet", show_helicopters: "Helikopterit", show_other_aircraft: "Purjekoneet, pallot, ultrakevyet ja muut", aircraft_max_altitude: "Vain tätä matalammalla (tyhjä = kaikki)", trail_minutes: "Lentojäljen pituus", show_routes: "Näytä valitun koneen reitti", aircraft_labels: "Nimet kartalla (auto = enintään 12 konetta)", show_aircraft_list: "Näytä konelista", section_aircraft: "Lentokoneet ja helikopterit", section_birds: "Linnut", show_birds: "Näytä lintuhavainnot", bird_count: "Lajeja listassa", zones_open: "Aluelista auki aluksi", aircraft_open: "Konelista auki aluksi", birds_open: "Lintulista auki aluksi" },
+    sv: { device_id: "Plats", title: "Rubrik", show_map: "Visa karta", legend: "Visa teckenförklaring", show_list: "Visa lista", list_count: "Områden i listan", map_aspect_ratio: "Kartans form", map_theme: "Kartstil", touch_pan: "Flytta kartan på telefonen", map_zoom: "Kartans zoom (tomt = radien ryms)", tile_url: "Egen kartserver (valfri)", show_stats: "Visa närmaste begränsning och antal", show_aircraft: "Visa flygplan", show_trails: "Visa flygspår", aircraft_count: "Flygplan i listan", show_zones: "Visa områden på kartan", show_planes: "Flygplan", show_helicopters: "Helikoptrar", show_other_aircraft: "Segelflyg, ballonger, ultralätta och andra", aircraft_max_altitude: "Bara under (tomt = alla)", trail_minutes: "Spårets längd", show_routes: "Visa det valda flygplanets rutt", aircraft_labels: "Namn på kartan (auto = högst 12 flygplan)", show_aircraft_list: "Visa flygplanslista", section_aircraft: "Flygplan och helikoptrar", section_birds: "Fåglar", show_birds: "Visa fågelobservationer", bird_count: "Arter i listan", zones_open: "Områdeslistan öppen från början", aircraft_open: "Flygplanslistan öppen från början", birds_open: "Fågellistan öppen från början" },
+  };
+
+  static touchPan = {
+    en: { one_finger: "One finger", two_fingers: "Two fingers", help: "One finger: the page does not scroll when you swipe on the map. Two fingers: one finger scrolls the page." },
+    fi: { one_finger: "Yhdellä sormella", two_fingers: "Kahdella sormella", help: "Yhdellä sormella: sivu ei vieri, kun pyyhkäiset kartan päällä. Kahdella sormella: yksi sormi vierittää sivua." },
+    sv: { one_finger: "Med ett finger", two_fingers: "Med två fingrar", help: "Med ett finger: sidan rullar inte när du sveper på kartan. Med två fingrar: ett finger rullar sidan." },
   };
 
   // The radius belongs to the integration, not to the card: say where to change it.
@@ -1729,11 +1746,13 @@ class FiAirspaceCardEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     const l = lang(this._hass);
     const kind = this.kind || "map";
+    const touchPan = FiAirspaceCardEditor.touchPan[l] || FiAirspaceCardEditor.touchPan.en;
     if (!this._forms) {
       const labels = FiAirspaceCardEditor.labels[l] || FiAirspaceCardEditor.labels.en;
       const makeForm = () => {
         const form = document.createElement("ha-form");
         form.computeLabel = (s) => (s.section ? labels[`section_${s.section}`] : labels[s.name] || s.name);
+        form.computeHelper = (s) => (s.name === "touch_pan" ? touchPan.help : undefined);
         form.addEventListener("value-changed", (ev) => {
           ev.stopPropagation();
           this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: ev.detail.value }, bubbles: true, composed: true }));
@@ -1748,7 +1767,14 @@ class FiAirspaceCardEditor extends HTMLElement {
     }
     const defaults = kind === "map" ? FiAirspaceCard.defaults : FiAirspaceStatusCard.defaults;
     const [location, ...rest] = FiAirspaceCardEditor.schemas[kind];
-    this._schemas ??= [[location], rest];
+    this._schemas ??= [
+      [location],
+      rest.map((s) =>
+        s.name === "touch_pan"
+          ? { ...s, selector: { select: { mode: "dropdown", options: s.selector.select.options.map((value) => ({ value, label: touchPan[value] })) } } }
+          : s,
+      ),
+    ];
     this._forms.forEach((form, i) => {
       form.hass = this._hass;
       form.schema = this._schemas[i];
