@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import json
 
@@ -10,7 +11,9 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
+from custom_components.fi_airspace.adapters import adsb
 from custom_components.fi_airspace.const import (
     CONF_AIRCRAFT_SOURCE,
     CONF_RECEIVER_URL,
@@ -88,6 +91,57 @@ async def test_failure_makes_only_aircraft_unavailable(hass: HomeAssistant, sour
     await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(COUNT).state == STATE_UNAVAILABLE
     assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_one_rejected_request_is_tried_again(hass: HomeAssistant, sources, at_time) -> None:
+    await setup(hass, make_entry(EFHK))
+    payload = (FIXTURES / "adsbfi_v3.json").read_bytes()
+    statuses = [429, 200]
+
+    async def answer(method, url, data):
+        return AiohttpClientMockResponse(method, url, status=statuses.pop(0), response=payload)
+
+    sources.clear_requests()
+    sources.get(ADSBFI, side_effect=answer)
+    at_time.tick(timedelta(seconds=15))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert statuses == []
+    assert hass.states.get(COUNT).state == "2"
+
+
+async def test_a_rejected_request_is_tried_again_only_once(hass: HomeAssistant, sources, at_time) -> None:
+    await setup(hass, make_entry(EFHK))
+    for status, requests in ((429, 2), (503, 1)):
+        sources.clear_requests()
+        sources.get(ADSBFI, status=status)
+        at_time.tick(timedelta(seconds=15))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert sum(1 for _, url, *_ in sources.mock_calls if ADSBFI.match(str(url))) == requests
+        assert hass.states.get(COUNT).state == STATE_UNAVAILABLE
+
+
+async def test_locations_take_turns(monkeypatch) -> None:
+    """Three locations asking at the same moment are sent three seconds apart."""
+    monkeypatch.setattr(adsb, "ADSBFI_SPACING_S", 3.0)
+    now = 100.0
+    sent = []
+
+    async def sleep(seconds: float) -> None:
+        nonlocal now
+        now += seconds
+
+    monkeypatch.setattr(adsb.time, "monotonic", lambda: now)
+    monkeypatch.setattr(adsb.asyncio, "sleep", sleep)
+    limiter = adsb.AdsbFiLimiter()
+
+    async def location() -> None:
+        await limiter.wait()
+        sent.append(now)
+
+    await asyncio.gather(location(), location(), location())
+    assert sent == [100.0, 103.0, 106.0]
 
 
 async def test_setup_survives_aircraft_down(hass: HomeAssistant, sources, at_time) -> None:

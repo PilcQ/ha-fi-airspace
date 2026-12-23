@@ -24,7 +24,7 @@ LAJI_USER = re.compile(re.escape(laji.USER_URL) + ".*")
 
 @pytest.fixture(autouse=True)
 def no_adsb_spacing(monkeypatch):
-    """The one-request-a-second limiter would sleep on a frozen clock."""
+    """The limiter that spaces the requests would sleep on a frozen clock."""
     monkeypatch.setattr(adsb, "ADSBFI_SPACING_S", 0)
 
 

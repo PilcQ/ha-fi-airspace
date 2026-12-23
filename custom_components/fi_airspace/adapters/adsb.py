@@ -2,7 +2,9 @@
 
 adsb.fi open data is for personal, non-commercial use, at most one request a
 second, and asks to be credited with a link (https://adsb.fi). All locations
-share one limiter so several entries never exceed it.
+share one limiter so several entries never exceed it. It still answers 429 now
+and then to requests well within the limit, so a rejected request is tried once
+more on the next free turn.
 
 Routes come from Virtual Radar Server's standing data (CC0) on GitHub: one CSV
 per airline code and one per two-letter airport prefix, cached for a day.
@@ -11,10 +13,13 @@ per airline code and one per two-letter airport prefix, cached for a day.
 from __future__ import annotations
 
 import asyncio
+from http import HTTPStatus
 import logging
 import math
 import time
 from typing import TYPE_CHECKING
+
+from aiohttp import ClientResponseError
 
 from ..aircraft import Airport, Route, normalise_callsign, parse_airports, parse_routes, plausible
 from . import REQUEST_TIMEOUT
@@ -27,7 +32,8 @@ _LOGGER = logging.getLogger(__name__)
 
 ADSBFI_URL = "https://opendata.adsb.fi/api/v3/lat/{lat:.4f}/lon/{lon:.4f}/dist/{dist}"
 ADSBFI_MAX_NM = 250
-ADSBFI_SPACING_S = 1.1
+# Locations take turns this far apart; five of them fit in one 15 second update interval.
+ADSBFI_SPACING_S = 3.0
 STANDING_DATA = "https://raw.githubusercontent.com/vradarserver/standing-data/main"
 CACHE_S = 24 * 3600
 # New route lookups per update, so a busy sky does not fetch dozens of files at once.
@@ -39,7 +45,7 @@ def nautical_miles(km: float) -> int:
 
 
 class AdsbFiLimiter:
-    """One request a second for the whole Home Assistant."""
+    """One request at a time, ADSBFI_SPACING_S apart, for the whole Home Assistant."""
 
     def __init__(self) -> None:
         self._lock = asyncio.Lock()
@@ -64,8 +70,15 @@ async def _get_bytes(session: ClientSession, url: str) -> bytes:
 async def fetch_adsbfi(
     session: ClientSession, limiter: AdsbFiLimiter, center: tuple[float, float], radius_km: float
 ) -> bytes:
-    await limiter.wait()
     url = ADSBFI_URL.format(lat=center[0], lon=center[1], dist=nautical_miles(radius_km))
+    await limiter.wait()
+    try:
+        return await _get_bytes(session, url)
+    except ClientResponseError as err:
+        if err.status != HTTPStatus.TOO_MANY_REQUESTS:
+            raise
+        _LOGGER.debug("adsb.fi rejected a request, trying once more")
+    await limiter.wait()
     return await _get_bytes(session, url)
 
 
