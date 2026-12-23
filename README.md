@@ -20,6 +20,8 @@ Can I fly my drone here today? Follow the drone zones, prohibited, restricted an
 
 > ⚠️ **For guidance only.** This is not an official flight planning service. Always check the [Fintraffic Sky](https://sky.fintraffic.fi/) map and Traficom's [where flying is prohibited](https://traficom.fi/en/unmanned-aviation/where-flying-prohibited) before you fly.
 
+> 🌐 **Suomeksi, kuvien kanssa:** [mitä integraatio tekee ja miten saat sen käyttöön](https://www.kulppalabs.fi/home-assistant/suomen-ilmatila/) · *Introduction in Finnish at Kulppa Labs*
+
 ## Features
 
 - **Airspace status** at your place: free, caution or restricted, with the reason and how long it lasts.
@@ -268,6 +270,8 @@ When you [report a problem](https://github.com/PilcQ/ha-fi-airspace/issues), att
 Issues and pull requests are welcome. Run the tests with `pip install -r requirements_test.txt && pytest`.
 
 ## Support
+
+More integrations and phone apps for Finland: [Kulppa Labs](https://www.kulppalabs.fi/home-assistant/).
 
 If this integration helps you fly safely, you can support its development:
 
