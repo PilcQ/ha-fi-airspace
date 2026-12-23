@@ -234,7 +234,7 @@ actions:
 | [Traficom](https://www.traficom.fi/fi/liikenne/ilmailu/miehittamaton-ilmailu) | UAS geographical zones (ED-269) | when Traficom changes them | every 6 hours |
 | [Fintraffic ANS, ais.fi](https://www.ais.fi/) | NOTAM bulletin | continuously | every 15 minutes, only when it changed |
 | Fintraffic ANS, eAIP | ENR 5.1 areas and AIP supplements | AIRAC cycle | daily |
-| [adsb.fi](https://adsb.fi) open data API | aircraft positions from a community ADS-B network | continuously | every 15 seconds, one request per location |
+| [adsb.fi](https://adsb.fi) open data API | aircraft positions from a community ADS-B network | continuously | every 15 seconds, one request per location, at least 3 seconds apart |
 | Your own ADS-B receiver | `aircraft.json` of readsb, dump1090-fa or tar1090 | every second | every 5 seconds |
 | [laji.fi](https://laji.fi) data warehouse API, Finnish Biodiversity Information Facility | bird observations reported by birdwatchers and researchers, with coordinates accurate to 1 km or better | the same day | every 30 minutes, one request per location |
 | [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) | flight routes and airports (CC0) | community maintained | when a new callsign appears, cached for a day |
