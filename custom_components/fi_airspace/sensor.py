@@ -205,17 +205,26 @@ BIRD_SENSORS: tuple[BirdSensorDescription, ...] = (
 )
 
 
+def _described[SensorT: type[SensorEntity]](base: SensorT, description: Any) -> SensorT:
+    """The sensor class for one description; Home Assistant reads _unrecorded_attributes only from the class."""
+
+    class DescribedSensor(base):
+        _unrecorded_attributes = description.unrecorded
+
+    return DescribedSensor
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: FiAirspaceConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
-    entities: list[SensorEntity] = [FiAirspaceSensor(coordinator, d) for d in SENSORS]
+    entities: list[SensorEntity] = [_described(FiAirspaceSensor, d)(coordinator, d) for d in SENSORS]
     if coordinator.aircraft is not None:
-        entities.extend(AircraftSensor(coordinator.aircraft, d) for d in AIRCRAFT_SENSORS)
+        entities.extend(_described(AircraftSensor, d)(coordinator.aircraft, d) for d in AIRCRAFT_SENSORS)
     if coordinator.birds is not None:
-        entities.extend(BirdSensor(coordinator.birds, d) for d in BIRD_SENSORS)
+        entities.extend(_described(BirdSensor, d)(coordinator.birds, d) for d in BIRD_SENSORS)
     async_add_entities(entities)
 
 
@@ -225,7 +234,6 @@ class FiAirspaceSensor(FiAirspaceEntity, SensorEntity):
     def __init__(self, coordinator: FiAirspaceCoordinator, description: FiAirspaceSensorDescription) -> None:
         super().__init__(coordinator, description.key, "sensor")
         self.entity_description = description
-        self._unrecorded_attributes = description.unrecorded
 
     @property
     def native_value(self) -> str | int | float | datetime | None:
@@ -244,7 +252,6 @@ class AircraftSensor(LocationEntity[AircraftCoordinator], SensorEntity):
     def __init__(self, coordinator: AircraftCoordinator, description: AircraftSensorDescription) -> None:
         super().__init__(coordinator, description.key, "sensor")
         self.entity_description = description
-        self._unrecorded_attributes = description.unrecorded
         self._attr_attribution = AIRCRAFT_ATTRIBUTION if coordinator.source == AIRCRAFT_ADSBFI else RECEIVER_ATTRIBUTION
 
     @property
@@ -267,7 +274,6 @@ class BirdSensor(LocationEntity[BirdCoordinator], SensorEntity):
     def __init__(self, coordinator: BirdCoordinator, description: BirdSensorDescription) -> None:
         super().__init__(coordinator, description.key, "sensor")
         self.entity_description = description
-        self._unrecorded_attributes = description.unrecorded
 
     @property
     def native_value(self) -> str | int | None:
