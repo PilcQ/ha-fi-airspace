@@ -58,6 +58,7 @@ class SourceHub:
         self._lock = asyncio.Lock()
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self._loaded = False
+        self._save_pending = False
 
     @classmethod
     def get(cls, hass: HomeAssistant) -> SourceHub:
@@ -88,13 +89,14 @@ class SourceHub:
             ais = self.sources[SOURCE_AIS].adapter
             assert isinstance(ais, AisNotamAdapter)
             try:
-                ais.load_dict(stored[SOURCE_AIS])
+                await self.hass.async_add_executor_job(ais.load_dict, stored[SOURCE_AIS])
             except (KeyError, TypeError, ValueError) as err:
                 _LOGGER.debug("Ignoring stored AIP areas: %s", err)
 
     def _stored(self) -> dict[str, Any]:
         ais = self.sources[SOURCE_AIS].adapter
         assert isinstance(ais, AisNotamAdapter)
+        self._save_pending = False
         return {SOURCE_AIS: ais.as_dict()}
 
     async def async_refresh(self, now: datetime | None = None) -> None:
@@ -111,7 +113,13 @@ class SourceHub:
                 return
             await asyncio.gather(*(self._fetch(state, now) for state in due))
             if any(s is self.sources[SOURCE_AIS] and s.status == STATUS_OK for s in due):
+                self._save_pending = True
                 self._store.async_delay_save(self._stored, 30)
+
+    async def async_flush(self) -> None:
+        """Write a waiting save now, so that no old timer outlives the hub."""
+        if self._save_pending:
+            await self._store.async_save(self._stored())
 
     async def _fetch(self, state: SourceState, now: datetime) -> None:
         key = state.adapter.key
