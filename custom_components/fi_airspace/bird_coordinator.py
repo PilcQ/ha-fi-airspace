@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 from .adapters.laji import LajiAuthError, fetch_observations
 from .birds import BirdObservation, Species, observation_attributes, parse_payload, species_of
 from .const import BIRD_INTERVAL, DOMAIN, EVENT_BIRD_SPECIES
+from .exceptions import error_text
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -76,8 +77,8 @@ class BirdCoordinator(DataUpdateCoordinator[BirdView]):
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="birds_failed",
-                translation_placeholders={"error": str(err) or type(err).__name__},
-            ) from err
+                translation_placeholders={"error": error_text(err)},
+            ) from None
         self.failures = 0
         self.token_refused = False
         species = species_of(observations)

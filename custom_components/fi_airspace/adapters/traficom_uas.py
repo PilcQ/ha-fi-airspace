@@ -10,9 +10,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, time, timedelta
 import hashlib
-import json
 import logging
 from typing import Any
+
+from homeassistant.util.json import json_loads
 
 from ..geo import altitude, circle, closed
 from ..models import (
@@ -112,9 +113,9 @@ def rings_of(projection: dict[str, Any]) -> list[list[tuple[float, float]]]:
     return [closed([(lat, lon) for lon, lat, *_ in polygon[0]]) for polygon in polygons if polygon]
 
 
-def parse_uas_zones(text: str, now: datetime) -> AdapterResult:
+def parse_uas_zones(text: str | bytes, now: datetime) -> AdapterResult:
     """Parse the whole file. Slow: run in an executor thread."""
-    data = json.loads(text)
+    data = json_loads(text)
     result = AdapterResult(fetched=now)
     for feature in data.get("features", []):
         ident = feature.get("identifier") or "?"
@@ -166,7 +167,7 @@ class TraficomUasAdapter(BaseAirspaceAdapter):
                 return self.last
             self.etag = self.last_modified = None
             text = await self.get(URL)
-        digest = hashlib.sha256(text.encode()).hexdigest()
+        digest = hashlib.sha256(text).hexdigest()
         if self.last is not None and digest == self._digest:
             return self.last
         now = datetime.now(UTC)

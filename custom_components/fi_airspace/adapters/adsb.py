@@ -97,13 +97,13 @@ class RouteLookup:
         self._lock = asyncio.Lock()
         self.errors = 0
 
-    async def _text(self, path: str) -> str | None:
+    async def _file(self, path: str) -> bytes | None:
         async with asyncio.timeout(REQUEST_TIMEOUT):
             async with self.session.get(f"{STANDING_DATA}/{path}") as response:
                 if response.status == 404:
                     return None
                 response.raise_for_status()
-                return await response.text()
+                return await response.read()
 
     async def _route_file(self, code: str, number: str) -> dict[str, str] | None:
         """<code>-all.csv, or <code>-<digit>.csv for airlines with more than 10,000 routes."""
@@ -114,7 +114,7 @@ class RouteLookup:
                 if cached[1] is not None:
                     return cached[1]
                 continue
-            text = await self._text(f"routes/schema-01/{code[0]}/{name}.csv")
+            text = await self._file(f"routes/schema-01/{code[0]}/{name}.csv")
             routes = await self.hass.async_add_executor_job(parse_routes, text) if text else None
             self._routes[name] = (now, routes)
             if routes is not None:
@@ -126,7 +126,7 @@ class RouteLookup:
         now = time.monotonic()
         cached = self._airports.get(prefix)
         if not cached or now - cached[0] >= CACHE_S:
-            text = await self._text(f"airports/schema-01/{code[0]}/{prefix}.csv")
+            text = await self._file(f"airports/schema-01/{code[0]}/{prefix}.csv")
             airports = await self.hass.async_add_executor_job(parse_airports, text) if text else None
             cached = (now, airports)
             self._airports[prefix] = cached

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Generator
 from datetime import UTC, datetime
+import importlib
 import re
+from typing import Any
 
 import pytest
 
@@ -67,3 +70,39 @@ def sources(aioclient_mock) -> Generator:
 def at_time(freezer):
     freezer.move_to(NOW)
     return freezer
+
+
+# Every parser, where it is used. Add new ones here.
+PARSERS = (
+    "custom_components.fi_airspace.adapters.traficom_uas.json_loads",
+    "custom_components.fi_airspace.adapters.ais_notam.parse_bulletin",
+    "custom_components.fi_airspace.adapters.ais_notam.parse_enr_5_1",
+    "custom_components.fi_airspace.adapters.ais_notam.parse_supplement",
+    "custom_components.fi_airspace.adapters.adsb.parse_routes",
+    "custom_components.fi_airspace.adapters.adsb.parse_airports",
+    "custom_components.fi_airspace.aircraft_coordinator.parse_payload",
+    "custom_components.fi_airspace.bird_coordinator.parse_payload",
+)
+
+
+@pytest.fixture(autouse=True)
+def no_parsing_in_event_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail when a parser runs in the event loop."""
+    for target in PARSERS:
+        monkeypatch.setattr(target, _off_loop(target, _resolve(target)))
+
+
+def _resolve(target: str) -> Any:
+    module, name = target.rsplit(".", 1)
+    return getattr(importlib.import_module(module), name)
+
+
+def _off_loop(target: str, func: Any) -> Any:
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return func(*args, **kwargs)
+        raise AssertionError(f"{target} ran in the event loop")
+
+    return wrapper

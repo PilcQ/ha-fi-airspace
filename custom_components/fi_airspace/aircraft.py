@@ -382,20 +382,22 @@ def plausible(route: Route, position: tuple[float, float]) -> bool:
     return False
 
 
-def parse_csv_rows(text: str) -> list[dict[str, str]]:
+def parse_csv_rows(text: str | bytes) -> list[dict[str, str]]:
     """The standing data CSV files: a header row, optionally quoted fields."""
     import csv
     import io
 
+    if isinstance(text, bytes):
+        text = text.decode("utf-8")
     return list(csv.DictReader(io.StringIO(text.lstrip("\ufeff"))))
 
 
-def parse_routes(text: str) -> dict[str, str]:
+def parse_routes(text: str | bytes) -> dict[str, str]:
     """Callsign → airport codes ("EFHK-EFVA")."""
     return {row["Callsign"]: row["AirportCodes"] for row in parse_csv_rows(text) if row.get("AirportCodes")}
 
 
-def parse_airports(text: str) -> dict[str, Airport]:
+def parse_airports(text: str | bytes) -> dict[str, Airport]:
     out: dict[str, Airport] = {}
     for row in parse_csv_rows(text):
         try:

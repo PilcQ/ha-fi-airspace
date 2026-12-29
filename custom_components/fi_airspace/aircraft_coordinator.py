@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from .adapters.adsb import ROUTE_LOOKUPS_PER_UPDATE, AdsbFiLimiter, RouteLookup, fetch_adsbfi, fetch_receiver
 from .aircraft import MAX_LISTED_AIRCRAFT, Aircraft, Route, Trails, aircraft_attributes, parse_payload
 from .const import AIRCRAFT_ADSBFI, AIRCRAFT_INTERVALS, DOMAIN, EVENT_AIRCRAFT_NEARBY
+from .exceptions import error_text
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -96,8 +97,8 @@ class AircraftCoordinator(DataUpdateCoordinator[AircraftView]):
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="aircraft_failed",
-                translation_placeholders={"error": str(err) or type(err).__name__},
-            ) from err
+                translation_placeholders={"error": error_text(err)},
+            ) from None
         self.failures = 0
         now = time.monotonic()
         total = len(aircraft)
@@ -123,7 +124,7 @@ class AircraftCoordinator(DataUpdateCoordinator[AircraftView]):
                     route = await self.routes.lookup(a.callsign, (a.lat, a.lon))
                 except (aiohttp.ClientError, TimeoutError) as err:
                     self.routes.errors += 1
-                    _LOGGER.debug("Route lookup failed: %s", err)
+                    _LOGGER.debug("Route lookup failed: %s", error_text(err))
                     continue
                 cached = (now, route)
                 self._routes[a.callsign] = cached

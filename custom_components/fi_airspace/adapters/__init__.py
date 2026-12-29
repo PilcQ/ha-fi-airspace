@@ -39,8 +39,11 @@ class BaseAirspaceAdapter(ABC):
         self.last_modified: str | None = None
         self.last: AdapterResult | None = None
 
-    async def get(self, url: str, *, binary: bool = False) -> str | bytes | None:
-        """A conditional GET. None when the page has not changed since the last read."""
+    async def get(self, url: str) -> bytes | None:
+        """A conditional GET. None when the page has not changed since the last read.
+
+        The bytes are decoded in the executor together with the parsing.
+        """
         headers = {}
         if self.etag:
             headers["If-None-Match"] = self.etag
@@ -51,9 +54,11 @@ class BaseAirspaceAdapter(ABC):
                 if response.status == 304:
                     return None
                 response.raise_for_status()
+                body = await response.read()
+                # Only now: a body that failed to arrive must be asked for again.
                 self.etag = response.headers.get("ETag")
                 self.last_modified = response.headers.get("Last-Modified")
-                return await response.read() if binary else await response.text()
+                return body
 
     @abstractmethod
     async def async_fetch(self) -> AdapterResult:

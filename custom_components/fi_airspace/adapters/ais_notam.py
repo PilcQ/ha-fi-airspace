@@ -155,6 +155,14 @@ def build(
     return to_result(airspace(bulletin, enr, supplements, home, now), now)
 
 
+def _read_bulletin(page: bytes) -> Bulletin:
+    return parse_bulletin(page.decode("iso-8859-1"))
+
+
+def _read_enr(page: bytes) -> dict[str, Area]:
+    return parse_enr_5_1(page.decode("utf-8"))
+
+
 class AisNotamAdapter(BaseAirspaceAdapter):
     """Reads the bulletin each poll (conditional GET), ENR 5.1 daily and each named supplement once."""
 
@@ -183,17 +191,17 @@ class AisNotamAdapter(BaseAirspaceAdapter):
         return self.last
 
     async def _fetch_bulletin(self) -> Bulletin:
-        page = await self.get(BULLETIN_URL, binary=True)
+        page = await self.get(BULLETIN_URL)
         if page is None and self.bulletin is not None:
             return self.bulletin
         if page is None:
             self.etag = self.last_modified = None
-            page = await self.get(BULLETIN_URL, binary=True)
+            page = await self.get(BULLETIN_URL)
         modified = last_modified(self.last_modified)
         # A CDN node still behind can answer with an older page; keep the newer one read before.
         if self.bulletin and self._bulletin_modified and modified and modified < self._bulletin_modified:
             return self.bulletin
-        bulletin = await self.hass.async_add_executor_job(parse_bulletin, page.decode("iso-8859-1"))
+        bulletin = await self.hass.async_add_executor_job(_read_bulletin, page)
         self.bulletin, self._bulletin_modified = bulletin, modified
         return bulletin
 
@@ -208,7 +216,7 @@ class AisNotamAdapter(BaseAirspaceAdapter):
             return
         try:
             page = await self._plain_get(ENR_5_1_URL)
-            self.enr = await self.hass.async_add_executor_job(parse_enr_5_1, page.decode("utf-8"))
+            self.enr = await self.hass.async_add_executor_job(_read_enr, page)
             self._enr_checked = now
         except Exception as err:  # keep the areas read before on any failure
             self.warnings.append(f"ENR 5.1: {type(err).__name__}")

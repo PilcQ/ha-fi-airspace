@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 
 from .aircraft_coordinator import AircraftCoordinator
 from .bird_coordinator import BirdCoordinator
-from .const import AIRCRAFT_OFF, DOMAIN
+from .const import AIRCRAFT_OFF, DOMAIN, STORAGE_KEY, STORAGE_VERSION
 from .coordinator import FiAirspaceConfigEntry, FiAirspaceCoordinator
 from .frontend import async_register_card
 
@@ -40,5 +41,15 @@ async def _async_reload(hass: HomeAssistant, entry: FiAirspaceConfigEntry) -> No
 async def async_unload_entry(hass: HomeAssistant, entry: FiAirspaceConfigEntry) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded and entry.runtime_data.hub.detach(entry.entry_id):
+        await entry.runtime_data.hub.async_flush()
         hass.data.get(DOMAIN, {}).pop("hub", None)
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: FiAirspaceConfigEntry) -> None:
+    """Delete the saved AIP areas with the last location; the others share them."""
+    if any(other.entry_id != entry.entry_id for other in hass.config_entries.async_entries(DOMAIN)):
+        return
+    if hub := hass.data.get(DOMAIN, {}).pop("hub", None):
+        await hub.async_flush()
+    await Store(hass, STORAGE_VERSION, STORAGE_KEY).async_remove()
