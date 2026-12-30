@@ -45,8 +45,8 @@ Can I fly my drone here today? Follow the drone zones, prohibited, restricted an
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=ha-fi-airspace&category=integration)
 
-1. Click the button above, or open **Settings → Marketplace**, choose **⋮ → Custom repositories** and add `https://github.com/PilcQ/ha-fi-airspace` as an **Integration**.
-2. Download **Suomen ilmatila** and restart Home Assistant.
+1. Click the button above, or open **Settings → Marketplace** and search for **Suomen ilmatila**.
+2. Download it and restart Home Assistant.
 3. Add the integration (see [Configuration](#configuration)).
 
 ### Manual
