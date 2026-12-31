@@ -12,15 +12,15 @@
 [![Stars](https://img.shields.io/github/stars/PilcQ/ha-fi-airspace?style=flat)](https://github.com/PilcQ/ha-fi-airspace/stargazers)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/pilcq)
 
-Can I fly my drone here today? Follow the drone zones, prohibited, restricted and danger areas and NOTAM restrictions around your home or cottage in Finland. The integration combines Traficom's UAS geographical zones with the NOTAMs and the AIP that Fintraffic ANS publishes at ais.fi, and tells you whether the airspace at your place is **free**, needs **caution** or is **restricted**, with a map card of the areas near you. Aircraft and helicopters flying nearby are on the map too, coloured by altitude, with their recent track and planned route. No API key needed.
+Can I fly my drone here today? Follow the drone zones, prohibited, restricted and danger areas and NOTAM restrictions around your home or cottage in Finland. The integration combines Traficom's UAS geographical zones with the NOTAMs and the AIP that Fintraffic ANS publishes at ais.fi, and tells you whether the airspace at your place is **free**, needs **caution** or is **restricted**, with a map card of the areas near you. Aircraft and helicopters flying nearby are on the map too, coloured by altitude, with their recent track and planned route, and you can turn on the drone flights announced nearby. No API key needed.
 
-<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-fi-airspace/main/images/card.png" alt="Map card with drone zones, restricted areas, nearby aircraft coloured by altitude and bird observations" width="480"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-fi-airspace/main/images/card.png" alt="Map card with drone zones, restricted areas, nearby aircraft coloured by altitude, announced drone flights and bird observations" width="480"></p>
 
-> 🇫🇮 **Suomeksi:** Voiko tänään lennättää? Integraatio seuraa kotisi tai mökkisi ympärillä olevia UAS-ilmatilavyöhykkeitä, kielto-, rajoitus- ja vaara-alueita sekä NOTAM-rajoituksia. Tiedot tulevat Traficomin UAS-vyöhykkeistä ja Fintraffic ANS:n (ais.fi) NOTAMeista ja AIP:stä. Tila on **vapaa**, **huomio** tai **rajoitettu**, ja mukana tulee karttakortti lähialueen alueista. Kartalla näkyvät myös lähellä lentävät lentokoneet ja helikopterit korkeuden mukaan väritettyinä, kuljettu reitti ja suunniteltu lentoreitti (adsb.fi tai oma ADS-B-vastaanotin). Halutessasi kartalle tulevat myös lähialueen tuoreet lintuhavainnot laji.fi:stä (vaatii maksuttoman laji.fi-avaimen). Muuhun API-avainta ei tarvita. Käyttöliittymä on suomeksi ja englanniksi, kortti myös ruotsiksi.
+> 🇫🇮 **Suomeksi:** Voiko tänään lennättää? Integraatio seuraa kotisi tai mökkisi ympärillä olevia UAS-ilmatilavyöhykkeitä, kielto-, rajoitus- ja vaara-alueita sekä NOTAM-rajoituksia. Tiedot tulevat Traficomin UAS-vyöhykkeistä ja Fintraffic ANS:n (ais.fi) NOTAMeista ja AIP:stä. Tila on **vapaa**, **huomio** tai **rajoitettu**, ja mukana tulee karttakortti lähialueen alueista. Kartalla näkyvät myös lähellä lentävät lentokoneet ja helikopterit korkeuden mukaan väritettyinä, kuljettu reitti ja suunniteltu lentoreitti (adsb.fi tai oma ADS-B-vastaanotin). Halutessasi näet myös lähelle ilmoitetut droonilennot Fintraffic Skyn julkiselta kartalta: milloin, kuinka korkealla ja kuinka kaukana. Lennättäjän nimeä ei näytetä. Halutessasi kartalle tulevat myös lähialueen tuoreet lintuhavainnot laji.fi:stä (vaatii maksuttoman laji.fi-avaimen). Muuhun API-avainta ei tarvita. Käyttöliittymä on suomeksi ja englanniksi, kortti myös ruotsiksi.
 
 > ⚠️ **For guidance only.** This is not an official flight planning service. Always check the [Fintraffic Sky](https://sky.fintraffic.fi/) map and Traficom's [where flying is prohibited](https://traficom.fi/en/unmanned-aviation/where-flying-prohibited) before you fly.
 
-> 🌐 **Suomeksi, kuvien kanssa:** [mitä integraatio tekee ja miten saat sen käyttöön](https://www.kulppalabs.fi/home-assistant/suomen-ilmatila/) · *Introduction in Finnish at Kulppa Labs*
+> 🌐 **Suomeksi, kuvien kanssa:** [mitä integraatio tekee ja miten saat sen käyttöön](https://www.kulppalabs.fi/home-assistant/suomen-ilmatila/) · *Introduction in Finnish at KulppaLabs*
 
 ## Features
 
@@ -112,7 +112,6 @@ Entity ids of the first location are `…fi_airspace_<key>`, those of other loca
 | `sensor.fi_airspace_last_updated` | time of the last update | `adapters_status` per source |
 | `sensor.fi_airspace_aircraft_count` | aircraft within the radius (not on the ground) | `helicopters`, `aircraft` (the 40 nearest with type, `country`, altitude, `vertical_rate_ms`, `selected_altitude_m`, `wind_speed_ms`, `wind_bearing`, `outside_temperature_c`, speed, route and track) |
 | `sensor.fi_airspace_nearest_aircraft` | callsign or registration of the nearest aircraft | `kind`, `type`, `registration`, `country`, `altitude_m`, `speed_kmh`, `distance_km`, `route` |
-
 | `binary_sensor.fi_airspace_drone_flying` | on while an announced drone flight is under way within the radius (announced drone flights turned on) | `count`, `nearest_km`, `flights` |
 | `sensor.fi_airspace_drone_flights` | announced drone flights whose area reaches inside the radius, under way or starting within 24 hours | `active` (how many are under way), `flights` (status, start, end, highest altitude, drone model, reason, distance and area) |
 | `sensor.fi_airspace_bird_observations` | bird observations within the radius in the chosen days | `species_count`, `species` (by species: observations, individuals, latest), `observations` (the 100 latest with species, count, date, place, distance and licence), `days` |
@@ -177,6 +176,10 @@ The icon before an aircraft's name tells what it is doing: taking off means clim
 On a phone, **one finger** moves the map and two fingers zoom it. The page does not scroll when you swipe on the map, so scroll it from beside the map or from another card. If you would rather scroll the page over the map, set **Moving the map on a phone** to *Two fingers* in the card editor (`touch_pan: two_fingers`): then two fingers move and zoom the map and one finger scrolls the page. The **full screen** button opens the map over the whole screen, where one finger always moves it and a tap shows the aircraft's, area's or bird's details on the map; close it with ✕. With a mouse, drag to move and use **+ / −**, double-click or Ctrl + mouse wheel to zoom. The target button goes back to the area.
 
 Announced drone flights are purple areas with a drone in the middle: a solid edge when the flight is under way, a dashed one when it is still to come. Tap one to see its time, height and reason.
+
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-fi-airspace/main/images/drone-flights.png" alt="List of announced drone flights: aerial filming under way 800 m away with its details, and a flight announced for later the same day" width="420"></p>
+
+They are off by default. Turn on **Announced drone flights** in **Settings → Devices & services → Suomen ilmatila → Configure** for each location: the card's own switch only hides or shows them.
 
 Bird observations are small bird markers, darker green the newer they are. Tap one, or a species in the list, to highlight all observations of that species and see the latest ones with a link to the species on laji.fi.
 
@@ -271,7 +274,7 @@ Details of the endpoints are in [docs/sources.md](docs/sources.md). The NOTAM an
 - **No aircraft are shown.** `sensor.fi_airspace_aircraft_count` is unavailable when adsb.fi or your receiver cannot be reached. Aircraft on the ground and positions older than a minute are left out. With your own receiver, open the `aircraft.json` address in a browser on the same network to check it.
 - **An aircraft has no selected altitude, wind or temperature.** Not every aircraft sends them. The row is then left out.
 - **An aircraft has no route.** Not every callsign is in the public route data, and private and military flights usually are not.
-- **No drone flights.** Often none are announced within the radius. If `sensor.fi_airspace_drone_flights` is unavailable, Fintraffic Sky could not be read: the log shows the reason.
+- **No drone flights.** If the card has no drone flight list at all, turn on **Announced drone flights** in **Configure** for that location. An empty list is normal: often none are announced within the radius. If `sensor.fi_airspace_drone_flights` is unavailable, Fintraffic Sky could not be read: the log shows the reason.
 - **No bird observations.** `sensor.fi_airspace_bird_observations` is unavailable when laji.fi cannot be reached. If laji.fi refuses the token, the log says so: enter a new token in **Configure**. In winter and in sparsely watched places there can simply be few observations; try more days or a larger radius.
 - **The card is not found.** Clear the browser cache or reload the page after updating.
 
@@ -290,7 +293,7 @@ Issues and pull requests are welcome. Run the tests with `pip install -r require
 
 ## Support
 
-More integrations and phone apps for Finland: [Kulppa Labs](https://www.kulppalabs.fi/home-assistant/).
+More integrations and phone apps for Finland: [KulppaLabs](https://www.kulppalabs.fi/home-assistant/).
 
 If this integration helps you fly safely, you can support its development:
 
