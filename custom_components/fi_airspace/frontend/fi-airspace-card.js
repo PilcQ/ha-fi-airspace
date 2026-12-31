@@ -6,7 +6,7 @@
  * - custom:fi-airspace-status-card  a compact tile: free / caution / restricted and the nearest restriction
  */
 
-const CARD_VERSION = "0.8.0";
+const CARD_VERSION = "0.8.1";
 const DOMAIN = "fi_airspace";
 
 export const COLORS = {
@@ -1841,6 +1841,31 @@ class FiAirspaceCardEditor extends HTMLElement {
     sv: { one_finger: "Med ett finger", two_fingers: "Med två fingrar", help: "Med ett finger: sidan rullar inte när du sveper på kartan. Med två fingrar: ett finger rullar sidan." },
   };
 
+  // A list needs its feature turned on in the integration; its switch here only hides it.
+  static featureOff = {
+    en: {
+      show_flights: "Not on for this location. First turn on “Announced drone flights” in the integration's settings.",
+      show_birds: "Not on for this location. First turn on “Bird observations” in the integration's settings.",
+    },
+    fi: {
+      show_flights: "Ei päällä tässä sijainnissa. Kytke ensin ”Droonien lennätysilmoitukset” päälle integraation asetuksissa.",
+      show_birds: "Ei päällä tässä sijainnissa. Kytke ensin ”Lintuhavainnot” päälle integraation asetuksissa.",
+    },
+    sv: {
+      show_flights: "Inte på för den här platsen. Slå först på ”Announced drone flights” i integrationens inställningar.",
+      show_birds: "Inte på för den här platsen. Slå först på ”Bird observations” i integrationens inställningar.",
+    },
+  };
+
+  _helper(name, l) {
+    const key = { show_flights: "drone_flights", show_birds: "bird_observations" }[name];
+    if (!key) return undefined;
+    const device = this._config.device_id || findLocations(this._hass)[0];
+    const ents = device ? discover(this._hass, device) : {};
+    if (!ents.status || ents[key]) return undefined;
+    return (FiAirspaceCardEditor.featureOff[l] || FiAirspaceCardEditor.featureOff.en)[name];
+  }
+
   // The radius belongs to the integration, not to the card: say where to change it.
   static radiusNote = {
     en: { now: "Radius now {km} km.", text: "Change the size of the area in the integration's settings: open them, press {configure} for the location and resize the circle on the map (1–100 km).", configure: "Configure", link: "Open the integration's settings" },
@@ -1881,7 +1906,7 @@ class FiAirspaceCardEditor extends HTMLElement {
       const makeForm = () => {
         const form = document.createElement("ha-form");
         form.computeLabel = (s) => (s.section ? labels[`section_${s.section}`] : labels[s.name] || s.name);
-        form.computeHelper = (s) => (s.name === "touch_pan" ? touchPan.help : undefined);
+        form.computeHelper = (s) => (s.name === "touch_pan" ? touchPan.help : this._helper(s.name, l));
         form.addEventListener("value-changed", (ev) => {
           ev.stopPropagation();
           this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: ev.detail.value }, bubbles: true, composed: true }));
