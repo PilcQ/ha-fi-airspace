@@ -25,12 +25,15 @@ from .const import (
     AIRCRAFT_ADSBFI,
     AIRCRAFT_ATTRIBUTION,
     BIRD_ATTRIBUTION,
+    DRONE_FLIGHT_ATTRIBUTION,
     RECEIVER_ATTRIBUTION,
     STATUS_CAUTION,
     STATUS_FREE,
     STATUS_RESTRICTED,
 )
 from .coordinator import FiAirspaceConfigEntry, FiAirspaceCoordinator
+from .drone_coordinator import DroneCoordinator
+from .drone_flights import MAX_LISTED_FLIGHTS, flight_attributes
 from .entity import FiAirspaceEntity, LocationEntity
 from .evaluate import AirspaceView, geojson, iso, notam_attributes, zones_attribute
 from .geo import format_altitude
@@ -225,6 +228,8 @@ async def async_setup_entry(
         entities.extend(_described(AircraftSensor, d)(coordinator.aircraft, d) for d in AIRCRAFT_SENSORS)
     if coordinator.birds is not None:
         entities.extend(_described(BirdSensor, d)(coordinator.birds, d) for d in BIRD_SENSORS)
+    if coordinator.drones is not None:
+        entities.append(DroneFlightSensor(coordinator.drones))
     async_add_entities(entities)
 
 
@@ -286,3 +291,31 @@ class BirdSensor(LocationEntity[BirdCoordinator], SensorEntity):
         if self.entity_description.attributes is None or self.coordinator.data is None:
             return None
         return self.entity_description.attributes(self.coordinator.data, self.coordinator)
+
+
+class DroneFlightSensor(LocationEntity[DroneCoordinator], SensorEntity):
+    """Announced drone flights within the radius, under way or starting within a day."""
+
+    _attr_attribution = DRONE_FLIGHT_ATTRIBUTION
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"flights", "listed", "center", "radius_km"})
+
+    def __init__(self, coordinator: DroneCoordinator) -> None:
+        super().__init__(coordinator, "drone_flights", "sensor")
+
+    @property
+    def native_value(self) -> int | None:
+        return None if self.coordinator.data is None else len(self.coordinator.data.flights)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        view = self.coordinator.data
+        if view is None:
+            return None
+        return {
+            "active": view.active,
+            "flights": [flight_attributes(n) for n in view.flights[:MAX_LISTED_FLIGHTS]],
+            "listed": min(len(view.flights), MAX_LISTED_FLIGHTS),
+            "center": list(self.coordinator.center),
+            "radius_km": self.coordinator.radius_km,
+        }

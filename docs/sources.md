@@ -69,6 +69,16 @@ Normalisation: altitude from barometric feet to metres (`ground` → on the grou
 | Licence | Per record, CC BY 4.0 or CC BY-NC 4.0 (`document.licenseId`); attribution "laji.fi / Finnish Biodiversity Information Facility" on the sensors and the card. |
 | Left out | satelliitti.laji.fi (GPS-tagged birds): its map uses internal, undocumented endpoints and has had no new tagging since 2022. |
 
+## 3c. Announced drone flights – Fintraffic Sky
+
+| | |
+| --- | --- |
+| Adapter | `adapters/fintraffic_sky.py`, parsing in `drone_flights.py`, coordinator `drone_coordinator.py` (every 5 minutes, shared by all locations). Off by default. |
+| Endpoint | `POST https://sky.fintraffic.fi/drone/flights` with `{"date": "MM/DD/YYYY"}`, for yesterday, today and tomorrow. It needs the anti-forgery token and cookies that `GET https://sky.fintraffic.fi/` gives to every visitor. |
+| Status | **Not a published API.** It is what the public map calls without logging in (checked 31.12.2026). No terms for reuse were found, so it can change or close without notice. |
+| Data | `id`, `status`, `date`, `startTime` and `endTime` (UTC), `altitude` (m AGL), `drone`, `flightReason`, `pathMode` (`Circle` or `Polygon`), `coordinates` (`lat lon,lat lon`), `radius` (m) |
+| Personal data | `pilotName` and `pilotTel` are in the answer. `parse_flights` drops them, and cuts names, phone numbers and e-mail addresses out of `drone` and `flightReason`. They are never stored, logged, shown or sent in events. |
+
 ## 4. AUP/UUP (Eurocontrol)
 
 Daily activations of reservable areas (TSA/TRA) are published through Eurocontrol NM B2B, which needs a contract and a certificate. Not used. The NOTAM bulletin carries the activations that matter on the ground.

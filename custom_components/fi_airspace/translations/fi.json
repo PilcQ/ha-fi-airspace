@@ -12,6 +12,7 @@
           "sources": "Tietolähteet",
           "aircraft_source": "Lentokoneet ja helikopterit",
           "receiver_url": "Oman vastaanottimen osoite",
+          "drone_flights": "Droonien lennätysilmoitukset",
           "birds": "Lintuhavainnot",
           "laji_token": "laji.fi-avain",
           "bird_days": "Havainnot viimeisiltä"
@@ -24,6 +25,7 @@
           "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään.",
           "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
           "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json.",
+          "drone_flights": "Näytä säteen sisälle ilmoitetut droonilennot Fintraffic Sky -palvelun julkiselta kartalta. Lennättäjän nimeä ja puhelinnumeroa ei tallenneta eikä näytetä. Fintraffic ei ole julkaissut tätä rajapinnaksi, joten se voi lakata toimimasta.",
           "birds": "Näytä säteellä ilmoitetut lintuhavainnot laji.fi:stä (Suomen Lajitietokeskus). Vaatii ilmaisen avaimen.",
           "laji_token": "Tilaa ilmainen avain osoitteessa {laji_url} kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
           "bird_days": "Montako päivää havaintoja näytetään, 1–30."
@@ -40,6 +42,7 @@
           "sources": "Tietolähteet",
           "aircraft_source": "Lentokoneet ja helikopterit",
           "receiver_url": "Oman vastaanottimen osoite",
+          "drone_flights": "Droonien lennätysilmoitukset",
           "birds": "Lintuhavainnot",
           "laji_token": "laji.fi-avain",
           "bird_days": "Havainnot viimeisiltä"
@@ -52,6 +55,7 @@
           "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään.",
           "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
           "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json.",
+          "drone_flights": "Näytä säteen sisälle ilmoitetut droonilennot Fintraffic Sky -palvelun julkiselta kartalta. Lennättäjän nimeä ja puhelinnumeroa ei tallenneta eikä näytetä. Fintraffic ei ole julkaissut tätä rajapinnaksi, joten se voi lakata toimimasta.",
           "birds": "Näytä säteellä ilmoitetut lintuhavainnot laji.fi:stä (Suomen Lajitietokeskus). Vaatii ilmaisen avaimen.",
           "laji_token": "Tilaa ilmainen avain osoitteessa {laji_url} kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
           "bird_days": "Montako päivää havaintoja näytetään, 1–30."
@@ -86,6 +90,7 @@
           "sources": "Tietolähteet",
           "aircraft_source": "Lentokoneet ja helikopterit",
           "receiver_url": "Oman vastaanottimen osoite",
+          "drone_flights": "Droonien lennätysilmoitukset",
           "birds": "Lintuhavainnot",
           "laji_token": "laji.fi-avain",
           "bird_days": "Havainnot viimeisiltä"
@@ -97,6 +102,7 @@
           "sources": "Fintraffic ANS (ais.fi) julkaisee NOTAMit ja AIP:n, Traficom UAS-ilmatilavyöhykkeet. Pois kytketystä lähteestä ei haeta mitään.",
           "aircraft_source": "Mistä koneiden sijainnit haetaan. adsb.fi on suomalainen avoin ADS-B-verkko (vain henkilökohtaiseen käyttöön, päivitys 15 s välein). Oma vastaanotin (readsb, dump1090, tar1090) päivittyy 5 s välein.",
           "receiver_url": "Vain omalle vastaanottimelle: aircraft.json-tiedoston osoite, esimerkiksi http://192.168.1.20:8080/data/aircraft.json.",
+          "drone_flights": "Näytä säteen sisälle ilmoitetut droonilennot Fintraffic Sky -palvelun julkiselta kartalta. Lennättäjän nimeä ja puhelinnumeroa ei tallenneta eikä näytetä. Fintraffic ei ole julkaissut tätä rajapinnaksi, joten se voi lakata toimimasta.",
           "birds": "Näytä säteellä ilmoitetut lintuhavainnot laji.fi:stä (Suomen Lajitietokeskus). Vaatii ilmaisen avaimen.",
           "laji_token": "Tilaa ilmainen avain osoitteessa {laji_url} kohdasta POST /api-user, niin se tulee sähköpostiisi. Tarvitaan vain lintuhavaintoihin.",
           "bird_days": "Montako päivää havaintoja näytetään, 1–30."
@@ -194,6 +200,10 @@
       },
       "latest_bird": {
         "name": "Uusin lintuhavainto"
+      },
+      "drone_flights": {
+        "name": "Droonien lennätysilmoitukset",
+        "unit_of_measurement": "lentoa"
       }
     }
   },
@@ -209,6 +219,9 @@
     },
     "bird_token_refused": {
       "message": "laji.fi hylkäsi avaimen. Anna toimiva avain Asetuksissa."
+    },
+    "drone_flights_failed": {
+      "message": "Lennätysilmoituksia ei saatu Fintraffic Skysta: {error}"
     }
   }
 }
