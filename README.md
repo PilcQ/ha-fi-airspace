@@ -33,10 +33,11 @@ Can I fly my drone here today? Follow the drone zones, prohibited, restricted an
 - **Flight tracks and routes:** the last 15 minutes of each aircraft's track, coloured by altitude, and the planned departure and destination airport where public route data knows the flight.
 - **`fi_airspace_aircraft_nearby` event** when a new aircraft enters the radius, for helicopter and low-flight notifications.
 - **Bird observations nearby** (optional) from [laji.fi](https://laji.fi), the Finnish Biodiversity Information Facility: recent bird observations within the radius on the map and in a list by species, and a **`fi_airspace_bird_species` event** when a species not seen in the chosen days turns up. Needs a free laji.fi access token.
+- **Announced drone flights** (optional) from the public map of [Fintraffic Sky](https://sky.fintraffic.fi): the drone flights pilots have announced within the radius, now or in the next 24 hours, on the map and in a list, and a **`fi_airspace_drone_flight` event** when one is announced or starts. The pilot's name and phone number are never stored or shown.
 - **Height bands:** drone (0–120 m above ground), low airspace (0–500 m) or all heights. Areas that start above your band do not change the status.
 - **Several locations**, for example *Koti* and *Mökki*, each with its own radius, area types and sensors. The sources are fetched once for all of them.
-- **Dashboard cards included:** a map card with the areas, aircraft and birds, a list by distance with the NOTAM text and each aircraft's details, and a compact status card. They install and register themselves with the integration.
-- **Five blueprints** for notifications, and two ready dashboards.
+- **Dashboard cards included:** a map card with the areas, aircraft, drone flights and birds, a list by distance with the NOTAM text and each aircraft's details, and a compact status card. They install and register themselves with the integration.
+- **Six blueprints** for notifications, and two ready dashboards.
 - **Languages:** Finnish and English (the cards also Swedish).
 
 ## Installation
@@ -70,6 +71,7 @@ Go to **Settings → Devices & services → Add integration** and search for **S
 | Data sources | Fintraffic ANS (NOTAMs and AIP) and Traficom (UAS zones). Nothing is fetched from a source turned off. | Both |
 | Aircraft and helicopters | adsb.fi (open network, every 15 s), your own receiver (every 5 s) or off. Aircraft within the radius are shown. | adsb.fi |
 | Your receiver's address | Only for your own receiver: the address of its `aircraft.json` (readsb, dump1090-fa, tar1090), such as `http://192.168.1.20:8080/data/aircraft.json`. | |
+| Announced drone flights | Show the drone flights announced in Fintraffic Sky within the radius. Updated every 5 minutes. | Off |
 | Bird observations | Show recent bird observations from laji.fi within the radius. Updated every 30 minutes. | Off |
 | laji.fi access token | Needed for bird observations. It is checked when you save. | |
 | Days of bird observations | How many days back observations are shown, 1–30. | 7 |
@@ -111,10 +113,11 @@ Entity ids of the first location are `…fi_airspace_<key>`, those of other loca
 | `sensor.fi_airspace_aircraft_count` | aircraft within the radius (not on the ground) | `helicopters`, `aircraft` (the 40 nearest with type, `country`, altitude, `vertical_rate_ms`, `selected_altitude_m`, `wind_speed_ms`, `wind_bearing`, `outside_temperature_c`, speed, route and track) |
 | `sensor.fi_airspace_nearest_aircraft` | callsign or registration of the nearest aircraft | `kind`, `type`, `registration`, `country`, `altitude_m`, `speed_kmh`, `distance_km`, `route` |
 
+| `sensor.fi_airspace_drone_flights` | announced drone flights whose area reaches inside the radius, under way or starting within 24 hours | `active` (how many are under way), `flights` (status, start, end, highest altitude, drone model, reason, distance and area) |
 | `sensor.fi_airspace_bird_observations` | bird observations within the radius in the chosen days | `species_count`, `species` (by species: observations, individuals, latest), `observations` (the 100 latest with species, count, date, place, distance and licence), `days` |
 | `sensor.fi_airspace_latest_bird` | species of the latest observation, in Home Assistant's language | `scientific_name`, `taxon`, `count`, `date`, `municipality`, `distance_km`, `bearing`, `license` |
 
-The aircraft sensors are there when aircraft are turned on, and the bird sensors when bird observations are turned on. When adsb.fi, your receiver or laji.fi cannot be reached, only the sensors of that source become unavailable.
+The aircraft sensors are there when aircraft are turned on, the drone flight sensor when announced drone flights are turned on, and the bird sensors when bird observations are turned on. When adsb.fi, your receiver, Fintraffic Sky or laji.fi cannot be reached, only the sensors of that source become unavailable.
 
 The large attributes are left out of the recorder, so they do not grow your database.
 
@@ -155,6 +158,9 @@ Map card options (all optional; the visual editor has them too):
 | `show_aircraft_list` | `true` | the aircraft list under the map |
 | `aircraft_count` | `10` | aircraft in the list |
 | `aircraft_open` | `false` | aircraft list open when the page opens |
+| `show_flights` | `true` | announced drone flights on the map and in their own list (when they are turned on in the integration) |
+| `flight_count` | `10` | drone flights in the list |
+| `flights_open` | `false` | drone flight list open when the page opens |
 | `show_birds` | `true` | bird observations on the map and the species list (when they are turned on in the integration) |
 | `bird_count` | `10` | species in the bird list |
 | `birds_open` | `false` | bird list open when the page opens |
@@ -168,6 +174,8 @@ On the map each aircraft points the way it flies and is coloured by altitude: re
 The icon before an aircraft's name tells what it is doing: taking off means climbing, landing means descending and a plain aeroplane means level flight (less than 1 m/s up or down). It is left out when the aircraft does not send its vertical speed. The flag before the name is the country where the aircraft is registered, worked out from its ICAO address, so it can differ from the airline's or the departure country. The flags in the route are the airports' countries.
 
 On a phone, **one finger** moves the map and two fingers zoom it. The page does not scroll when you swipe on the map, so scroll it from beside the map or from another card. If you would rather scroll the page over the map, set **Moving the map on a phone** to *Two fingers* in the card editor (`touch_pan: two_fingers`): then two fingers move and zoom the map and one finger scrolls the page. The **full screen** button opens the map over the whole screen, where one finger always moves it and a tap shows the aircraft's, area's or bird's details on the map; close it with ✕. With a mouse, drag to move and use **+ / −**, double-click or Ctrl + mouse wheel to zoom. The target button goes back to the area.
+
+Announced drone flights are purple areas with a drone in the middle: a solid edge when the flight is under way, a dashed one when it is still to come. Tap one to see its time, height and reason.
 
 Bird observations are small bird markers, darker green the newer they are. Tap one, or a species in the list, to highlight all observations of that species and see the latest ones with a link to the species on laji.fi.
 
@@ -200,6 +208,12 @@ A notification from the `fi_airspace_new_restriction` event when a NOTAM sets up
 A notification from the `fi_airspace_aircraft_nearby` event when a new aircraft of the kinds you choose (helicopters by default) comes within a distance and below an altitude you set. It can always tell you about an aircraft squawking an emergency. The notification opens the aircraft on adsb.fi.
 
 [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-fi-airspace%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffi_airspace%2Faircraft_nearby.yaml) · [aircraft_nearby.yaml](blueprints/automation/fi_airspace/aircraft_nearby.yaml)
+
+### Drone flight announced nearby
+
+A notification from the `fi_airspace_drone_flight` event when someone announces a drone flight within the radius, when an announced flight starts, or both. You can also set a shorter distance.
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-fi-airspace%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffi_airspace%2Fdrone_flight.yaml) · [drone_flight.yaml](blueprints/automation/fi_airspace/drone_flight.yaml)
 
 ### New bird species nearby
 
@@ -236,10 +250,13 @@ actions:
 | Fintraffic ANS, eAIP | ENR 5.1 areas and AIP supplements | AIRAC cycle | daily |
 | [adsb.fi](https://adsb.fi) open data API | aircraft positions from a community ADS-B network | continuously | every 15 seconds, one request per location, at least 3 seconds apart |
 | Your own ADS-B receiver | `aircraft.json` of readsb, dump1090-fa or tar1090 | every second | every 5 seconds |
+| [Fintraffic Sky](https://sky.fintraffic.fi) public map | drone flights announced by their pilots | continuously | every 5 minutes, once for all locations |
 | [laji.fi](https://laji.fi) data warehouse API, Finnish Biodiversity Information Facility | bird observations reported by birdwatchers and researchers, with coordinates accurate to 1 km or better | the same day | every 30 minutes, one request per location |
 | [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) | flight routes and airports (CC0) | community maintained | when a new callsign appears, cached for a day |
 
 Aircraft data: [adsb.fi](https://adsb.fi). Its open data is free for personal, non-commercial use only. The routes are what airlines have flown under a callsign before, so a route that does not fit the aircraft's position is not shown.
+
+Announced drone flights: [Fintraffic Sky](https://sky.fintraffic.fi). They are read the way its public map reads them, without logging in. Fintraffic has not published this as an API, so it can change or stop working without notice. The answer also holds the pilots' names and phone numbers: the integration drops them as soon as it reads the answer, and removes them from the free texts. Only flights that have been announced are shown, and most drone flights need no announcement.
 
 Bird observations: [laji.fi](https://laji.fi) / Finnish Biodiversity Information Facility (FinBIF). Each observation carries its own licence, CC BY 4.0 or CC BY-NC 4.0, shown in its `license` attribute; credit laji.fi when you share them. Observer names are not fetched. Sensitive species are coarsened or hidden by laji.fi itself, and observations less accurate than 1 km are left out.
 
@@ -253,6 +270,7 @@ Details of the endpoints are in [docs/sources.md](docs/sources.md). The NOTAM an
 - **No aircraft are shown.** `sensor.fi_airspace_aircraft_count` is unavailable when adsb.fi or your receiver cannot be reached. Aircraft on the ground and positions older than a minute are left out. With your own receiver, open the `aircraft.json` address in a browser on the same network to check it.
 - **An aircraft has no selected altitude, wind or temperature.** Not every aircraft sends them. The row is then left out.
 - **An aircraft has no route.** Not every callsign is in the public route data, and private and military flights usually are not.
+- **No drone flights.** Often none are announced within the radius. If `sensor.fi_airspace_drone_flights` is unavailable, Fintraffic Sky could not be read: the log shows the reason.
 - **No bird observations.** `sensor.fi_airspace_bird_observations` is unavailable when laji.fi cannot be reached. If laji.fi refuses the token, the log says so: enter a new token in **Configure**. In winter and in sparsely watched places there can simply be few observations; try more days or a larger radius.
 - **The card is not found.** Clear the browser cache or reload the page after updating.
 

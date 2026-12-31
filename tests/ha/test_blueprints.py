@@ -16,7 +16,13 @@ from homeassistant.util.yaml import load_yaml_dict, substitute
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
-from custom_components.fi_airspace.const import DOMAIN, EVENT_AIRCRAFT_NEARBY, EVENT_BIRD_SPECIES, EVENT_NEW_RESTRICTION
+from custom_components.fi_airspace.const import (
+    DOMAIN,
+    EVENT_AIRCRAFT_NEARBY,
+    EVENT_BIRD_SPECIES,
+    EVENT_DRONE_FLIGHT,
+    EVENT_NEW_RESTRICTION,
+)
 
 ROOT = Path(__file__).parents[2]
 FOLDER = ROOT / "blueprints/automation/fi_airspace"
@@ -287,3 +293,46 @@ async def test_bird_species_not_wanted(hass: HomeAssistant) -> None:
     hass.bus.async_fire(EVENT_BIRD_SPECIES, OWL | {"entry_id": entry.entry_id, "location": "Koti"})
     await hass.async_block_till_done()
     assert events == []
+
+
+FLIGHT = {
+    "id": "1001",
+    "change": "new",
+    "status": "announced",
+    "active": False,
+    "start": "2026-12-24T10:00:00+00:00",
+    "end": "2026-12-24T11:30:00+00:00",
+    "altitude_m": 120,
+    "reason": "Aerial Filming",
+    "distance_km": 2.43,
+    "location": "Koti",
+}
+
+
+@pytest.mark.parametrize(
+    ("inputs", "change", "count"),
+    [
+        ({}, {}, 1),
+        ({}, {"change": "started", "active": True}, 1),
+        ({"when": "new"}, {"change": "started", "active": True}, 0),
+        ({"when": "started"}, {}, 0),
+        ({"when": "started"}, {"active": True}, 1),
+        ({"max_distance": 2}, {}, 0),
+        ({}, {"entry_id": "other"}, 0),
+    ],
+)
+async def test_drone_flight(hass: HomeAssistant, inputs: dict, change: dict, count: int) -> None:
+    await hass.config.async_set_time_zone("Europe/Helsinki")
+    entry = MockConfigEntry(domain=DOMAIN, title="Koti")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}
+    )
+    events = await start(hass, "drone_flight.yaml", locations=[device.id], **inputs)
+    hass.bus.async_fire(EVENT_DRONE_FLIGHT, FLIGHT | {"entry_id": entry.entry_id} | change)
+    await hass.async_block_till_done()
+    assert len(events) == count
+    if not change and count:
+        assert events[0].data["message"] == (
+            "Uusi lennätysilmoitus: Aerial Filming, 24.12. 12:00–13:30, enintään 120 m maasta, 2.4 km (Koti)."
+        )

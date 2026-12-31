@@ -107,3 +107,21 @@
           {{ trigger.event.data.distance_km | round(1) }} km päässä, {{ trigger.event.data.municipality }}.
         data:
           url: "https://laji.fi/taxon/{{ trigger.event.data.taxon }}"
+
+- id: fi_airspace_drone_flight_nearby
+  alias: "Ilmatila: droonin lennätysilmoitus lähellä"
+  description: Ilmoitus, kun säteen sisälle ilmoitetaan droonilento tai ilmoitettu lento alkaa (Fintraffic Sky).
+  mode: queued
+  triggers:
+    - trigger: event
+      event_type: fi_airspace_drone_flight
+  actions:
+    - action: notify.mobile_app_puhelin
+      data:
+        title: "🛸 Droonin lennätys lähellä"
+        message: >-
+          {{ 'Käynnissä' if trigger.event.data.active else 'Tulossa' }}:
+          {{ trigger.event.data.reason or 'syytä ei kerrottu' }},
+          {{ trigger.event.data.distance_km | round(1) }} km päässä.
+        data:
+          url: "https://sky.fintraffic.fi/"

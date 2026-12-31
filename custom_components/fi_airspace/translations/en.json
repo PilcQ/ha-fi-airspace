@@ -12,6 +12,7 @@
           "sources": "Data sources",
           "aircraft_source": "Aircraft and helicopters",
           "receiver_url": "Your receiver's address",
+          "drone_flights": "Announced drone flights",
           "birds": "Bird observations",
           "laji_token": "laji.fi access token",
           "bird_days": "Observations from the last"
@@ -24,6 +25,7 @@
           "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off.",
           "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
           "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json.",
+          "drone_flights": "Show drone flights announced within the radius, from the public map of Fintraffic Sky. The pilot's name and phone number are never stored or shown. Fintraffic has not published this as an API, so it can stop working.",
           "birds": "Show birds that people have reported within the radius, from laji.fi (Finnish Biodiversity Information Facility). Needs a free access token.",
           "laji_token": "Order one free at {laji_url} with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
           "bird_days": "How many days of observations to show, 1–30."
@@ -40,6 +42,7 @@
           "sources": "Data sources",
           "aircraft_source": "Aircraft and helicopters",
           "receiver_url": "Your receiver's address",
+          "drone_flights": "Announced drone flights",
           "birds": "Bird observations",
           "laji_token": "laji.fi access token",
           "bird_days": "Observations from the last"
@@ -52,6 +55,7 @@
           "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off.",
           "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
           "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json.",
+          "drone_flights": "Show drone flights announced within the radius, from the public map of Fintraffic Sky. The pilot's name and phone number are never stored or shown. Fintraffic has not published this as an API, so it can stop working.",
           "birds": "Show birds that people have reported within the radius, from laji.fi (Finnish Biodiversity Information Facility). Needs a free access token.",
           "laji_token": "Order one free at {laji_url} with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
           "bird_days": "How many days of observations to show, 1–30."
@@ -86,6 +90,7 @@
           "sources": "Data sources",
           "aircraft_source": "Aircraft and helicopters",
           "receiver_url": "Your receiver's address",
+          "drone_flights": "Announced drone flights",
           "birds": "Bird observations",
           "laji_token": "laji.fi access token",
           "bird_days": "Observations from the last"
@@ -97,6 +102,7 @@
           "sources": "Fintraffic ANS (ais.fi) publishes the NOTAMs and the AIP, Traficom the UAS geographical zones. Nothing is fetched from a source turned off.",
           "aircraft_source": "Where aircraft positions come from. adsb.fi is a Finnish open ADS-B network (personal use only, updated every 15 s). Your own receiver (readsb, dump1090, tar1090) is read every 5 s.",
           "receiver_url": "Only for your own receiver: the address of its aircraft.json, such as http://192.168.1.20:8080/data/aircraft.json.",
+          "drone_flights": "Show drone flights announced within the radius, from the public map of Fintraffic Sky. The pilot's name and phone number are never stored or shown. Fintraffic has not published this as an API, so it can stop working.",
           "birds": "Show birds that people have reported within the radius, from laji.fi (Finnish Biodiversity Information Facility). Needs a free access token.",
           "laji_token": "Order one free at {laji_url} with POST /api-user: it comes to your e-mail. Only needed for bird observations.",
           "bird_days": "How many days of observations to show, 1–30."
@@ -194,6 +200,10 @@
       },
       "latest_bird": {
         "name": "Latest bird observation"
+      },
+      "drone_flights": {
+        "name": "Announced drone flights",
+        "unit_of_measurement": "flights"
       }
     }
   },
@@ -209,6 +219,9 @@
     },
     "bird_token_refused": {
       "message": "laji.fi refused the access token. Enter a valid one in Configure."
+    },
+    "drone_flights_failed": {
+      "message": "Couldn't read drone flights from Fintraffic Sky: {error}"
     }
   }
 }

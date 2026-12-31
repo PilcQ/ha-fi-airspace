@@ -74,3 +74,9 @@ MAX_BIRD_DAYS: Final = 30
 BIRD_INTERVAL: Final = timedelta(minutes=30)
 BIRD_ATTRIBUTION: Final = "Lintuhavainnot: laji.fi / Suomen Lajitietokeskus (CC BY 4.0, CC BY-NC 4.0)"
 EVENT_BIRD_SPECIES: Final = f"{DOMAIN}_bird_species"
+
+# Announced drone flights from the public map of Fintraffic Sky.
+CONF_DRONE_FLIGHTS: Final = "drone_flights"
+DRONE_FLIGHT_INTERVAL: Final = timedelta(minutes=5)
+DRONE_FLIGHT_ATTRIBUTION: Final = "Droonilennot: Fintraffic Sky (https://sky.fintraffic.fi)"
+EVENT_DRONE_FLIGHT: Final = f"{DOMAIN}_drone_flight"

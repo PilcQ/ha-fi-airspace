@@ -46,6 +46,9 @@
       },
       "latest_bird": {
         "default": "mdi:binoculars"
+      },
+      "drone_flights": {
+        "default": "mdi:quadcopter"
       }
     }
   }

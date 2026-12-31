@@ -82,6 +82,9 @@ PARSERS = (
     "custom_components.fi_airspace.adapters.adsb.parse_airports",
     "custom_components.fi_airspace.aircraft_coordinator.parse_payload",
     "custom_components.fi_airspace.bird_coordinator.parse_payload",
+    "custom_components.fi_airspace.adapters.fintraffic_sky.parse_flights",
+    "custom_components.fi_airspace.adapters.fintraffic_sky.find_token",
+    "custom_components.fi_airspace.drone_coordinator.nearby",
 )
 
 

@@ -19,6 +19,8 @@ cards:
         name: Lentokoneita lähellä
       - entity: sensor.fi_airspace_nearest_aircraft
         name: Lähin lentokone
+      - entity: sensor.fi_airspace_drone_flights
+        name: Droonien lennätysilmoituksia
       - entity: sensor.fi_airspace_bird_observations
         name: Lintuhavaintoja lähellä
       - entity: sensor.fi_airspace_latest_bird

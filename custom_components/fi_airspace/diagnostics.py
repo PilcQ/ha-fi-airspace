@@ -23,9 +23,11 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: FiAirsp
             "receiver_configured": bool(s.receiver_url),
             "birds": bool(s.laji_token),
             "bird_days": s.bird_days,
+            "drone_flights": s.drone_flights,
         },
         "aircraft": _aircraft(coordinator),
         "birds": _birds(coordinator),
+        "drone_flights": _drones(coordinator),
         "last_update_success": coordinator.last_update_success,
         "view": None
         if view is None
@@ -72,4 +74,18 @@ def _birds(coordinator) -> dict[str, Any] | None:
         "token_refused": birds.token_refused,
         "observations": None if view is None else len(view.observations),
         "species": None if view is None else len(view.species),
+    }
+
+
+def _drones(coordinator) -> dict[str, Any] | None:
+    """Counts only: the flights near home would show where the user lives."""
+    drones = coordinator.drones
+    if drones is None:
+        return None
+    view = drones.data
+    return {
+        "last_update_success": drones.last_update_success,
+        "failures": drones.failures,
+        "flights": None if view is None else len(view.flights),
+        "active": None if view is None else view.active,
     }

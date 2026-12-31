@@ -35,6 +35,7 @@ from .const import (
     CONF_ALTITUDE_BAND,
     CONF_BIRD_DAYS,
     CONF_BIRDS,
+    CONF_DRONE_FLIGHTS,
     CONF_LAJI_TOKEN,
     CONF_RADIUS,
     CONF_RECEIVER_URL,
@@ -109,6 +110,7 @@ def _schema(defaults: dict[str, Any], *, with_name: bool) -> vol.Schema:
             vol.Optional(
                 CONF_RECEIVER_URL, description={"suggested_value": defaults.get(CONF_RECEIVER_URL) or None}
             ): TextSelector(TextSelectorConfig(type=TextSelectorType.URL)),
+            vol.Required(CONF_DRONE_FLIGHTS, default=defaults[CONF_DRONE_FLIGHTS]): BooleanSelector(),
             vol.Required(CONF_BIRDS, default=defaults[CONF_BIRDS]): BooleanSelector(),
             vol.Optional(
                 CONF_LAJI_TOKEN, description={"suggested_value": defaults.get(CONF_LAJI_TOKEN) or None}
@@ -156,6 +158,7 @@ def _options(user_input: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]
             CONF_SOURCES: list(user_input.get(CONF_SOURCES, [])),
             CONF_AIRCRAFT_SOURCE: aircraft,
             CONF_RECEIVER_URL: receiver,
+            CONF_DRONE_FLIGHTS: bool(user_input.get(CONF_DRONE_FLIGHTS, False)),
             CONF_BIRDS: birds,
             CONF_LAJI_TOKEN: token,
             CONF_BIRD_DAYS: int(user_input.get(CONF_BIRD_DAYS, DEFAULT_BIRD_DAYS)),
@@ -175,6 +178,7 @@ def _defaults(hass: HomeAssistant) -> dict[str, Any]:
         CONF_SOURCES: list(SOURCE_OPTIONS),
         CONF_AIRCRAFT_SOURCE: DEFAULT_AIRCRAFT_SOURCE,
         CONF_RECEIVER_URL: "",
+        CONF_DRONE_FLIGHTS: False,
         CONF_BIRDS: False,
         CONF_LAJI_TOKEN: "",
         CONF_BIRD_DAYS: DEFAULT_BIRD_DAYS,

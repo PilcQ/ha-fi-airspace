@@ -20,6 +20,7 @@ from .const import (
     CONF_ALTITUDE_BAND,
     CONF_BIRD_DAYS,
     CONF_BIRDS,
+    CONF_DRONE_FLIGHTS,
     CONF_LAJI_TOKEN,
     CONF_RADIUS,
     CONF_RECEIVER_URL,
@@ -41,6 +42,7 @@ from .hub import SourceHub
 if TYPE_CHECKING:
     from .aircraft_coordinator import AircraftCoordinator
     from .bird_coordinator import BirdCoordinator
+    from .drone_coordinator import DroneCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -59,6 +61,7 @@ class LocationSettings:
     receiver_url: str | None = None
     laji_token: str | None = None
     bird_days: int = DEFAULT_BIRD_DAYS
+    drone_flights: bool = False
 
     @property
     def point(self) -> tuple[float, float]:
@@ -83,6 +86,7 @@ class LocationSettings:
             # Birds need a token: without one they stay off.
             laji_token=(o.get(CONF_LAJI_TOKEN) or None) if o.get(CONF_BIRDS) else None,
             bird_days=int(o.get(CONF_BIRD_DAYS, DEFAULT_BIRD_DAYS)),
+            drone_flights=bool(o.get(CONF_DRONE_FLIGHTS, False)),
         )
 
 
@@ -108,6 +112,7 @@ class FiAirspaceCoordinator(DataUpdateCoordinator[AirspaceView]):
         self._seen: set[str] | None = None
         self.aircraft: AircraftCoordinator | None = None
         self.birds: BirdCoordinator | None = None
+        self.drones: DroneCoordinator | None = None
 
     async def _async_update_data(self) -> AirspaceView:
         now = dt_util.utcnow()
