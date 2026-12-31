@@ -156,6 +156,9 @@
     "binary_sensor": {
       "restricted_at_home": {
         "name": "Restricted at home"
+      },
+      "drone_flying": {
+        "name": "Drone flying"
       }
     },
     "sensor": {

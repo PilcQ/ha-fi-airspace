@@ -6,6 +6,9 @@
         "state": {
           "on": "mdi:shield-airplane"
         }
+      },
+      "drone_flying": {
+        "default": "mdi:quadcopter"
       }
     },
     "sensor": {

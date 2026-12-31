@@ -156,6 +156,9 @@
     "binary_sensor": {
       "restricted_at_home": {
         "name": "Rajoitus kotona"
+      },
+      "drone_flying": {
+        "name": "Drooni lennossa"
       }
     },
     "sensor": {
