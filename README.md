@@ -113,11 +113,12 @@ Entity ids of the first location are `…fi_airspace_<key>`, those of other loca
 | `sensor.fi_airspace_aircraft_count` | aircraft within the radius (not on the ground) | `helicopters`, `aircraft` (the 40 nearest with type, `country`, altitude, `vertical_rate_ms`, `selected_altitude_m`, `wind_speed_ms`, `wind_bearing`, `outside_temperature_c`, speed, route and track) |
 | `sensor.fi_airspace_nearest_aircraft` | callsign or registration of the nearest aircraft | `kind`, `type`, `registration`, `country`, `altitude_m`, `speed_kmh`, `distance_km`, `route` |
 
+| `binary_sensor.fi_airspace_drone_flying` | on while an announced drone flight is under way within the radius (announced drone flights turned on) | `count`, `nearest_km`, `flights` |
 | `sensor.fi_airspace_drone_flights` | announced drone flights whose area reaches inside the radius, under way or starting within 24 hours | `active` (how many are under way), `flights` (status, start, end, highest altitude, drone model, reason, distance and area) |
 | `sensor.fi_airspace_bird_observations` | bird observations within the radius in the chosen days | `species_count`, `species` (by species: observations, individuals, latest), `observations` (the 100 latest with species, count, date, place, distance and licence), `days` |
 | `sensor.fi_airspace_latest_bird` | species of the latest observation, in Home Assistant's language | `scientific_name`, `taxon`, `count`, `date`, `municipality`, `distance_km`, `bearing`, `license` |
 
-The aircraft sensors are there when aircraft are turned on, the drone flight sensor when announced drone flights are turned on, and the bird sensors when bird observations are turned on. When adsb.fi, your receiver, Fintraffic Sky or laji.fi cannot be reached, only the sensors of that source become unavailable.
+The aircraft sensors are there when aircraft are turned on, the drone flight sensors when announced drone flights are turned on, and the bird sensors when bird observations are turned on. When adsb.fi, your receiver, Fintraffic Sky or laji.fi cannot be reached, only the sensors of that source become unavailable.
 
 The large attributes are left out of the recorder, so they do not grow your database.
 

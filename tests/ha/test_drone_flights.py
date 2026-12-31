@@ -6,7 +6,7 @@ from datetime import timedelta
 import json
 
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 import pytest
@@ -23,6 +23,7 @@ from .test_setup import make_entry, setup
 
 HELSINKI = (60.17, 24.94)
 SENSOR = "sensor.fi_airspace_drone_flights"
+FLYING = "binary_sensor.fi_airspace_drone_flying"
 ON = {"radius": 15.0, "drone_flights": True, "aircraft_source": "off"}
 PAGE = b'<input name="__RequestVerificationToken" type="hidden" value="tok-1" />'
 
@@ -81,9 +82,26 @@ async def test_sensor(hass: HomeAssistant, sky: Sky, at_time) -> None:
     assert "0400000001" not in str(state.attributes) and "TESTI" not in str(state.attributes)
 
 
+async def test_flying(hass: HomeAssistant, sky: Sky, at_time) -> None:
+    await setup(hass, make_entry(HELSINKI, **ON))
+    state = hass.states.get(FLYING)
+    assert state.state == STATE_ON
+    assert state.attributes["count"] == 1
+    assert state.attributes["nearest_km"] == pytest.approx(0.75, abs=0.05)
+    assert [f["id"] for f in state.attributes["flights"]] == ["1001"]
+    assert "0400000001" not in str(state.attributes)
+    # The flight ends at 12:00; one that is only announced does not count.
+    at_time.move_to("2026-12-24 12:01:00+00:00")
+    await later(hass, at_time)
+    state = hass.states.get(FLYING)
+    assert state.state == STATE_OFF
+    assert state.attributes["count"] == 0 and state.attributes["nearest_km"] is None
+
+
 async def test_off_by_default(hass: HomeAssistant, sky: Sky, at_time) -> None:
     await setup(hass, make_entry(HELSINKI, aircraft_source="off"))
     assert hass.states.get(SENSOR) is None
+    assert hass.states.get(FLYING) is None
     assert sky.pages == 0 and sky.posts == []
 
 
@@ -129,6 +147,7 @@ async def test_failure_touches_only_its_own_sensor(hass: HomeAssistant, sky: Sky
     await setup(hass, entry)
     assert entry.state is ConfigEntryState.LOADED
     assert hass.states.get(SENSOR).state == STATE_UNAVAILABLE
+    assert hass.states.get(FLYING).state == STATE_UNAVAILABLE
     assert hass.states.get("sensor.fi_airspace_status").state != STATE_UNAVAILABLE
     # Refused at once: no hammering.
     assert len(sky.posts) == 1
