@@ -8,6 +8,7 @@ keeps what was read, and turns the result into AirspaceZone and NotamMessage.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 import logging
 import re
@@ -41,6 +42,7 @@ from .ais.polling import (
 _LOGGER = logging.getLogger(__name__)
 
 SOURCE = "ais"
+PARALLEL_REQUESTS = 4
 
 ZONE_TYPES = {
     AreaType.PROHIBITED: ZoneType.PROHIBITED,
@@ -184,8 +186,7 @@ class AisNotamAdapter(BaseAirspaceAdapter):
         now = datetime.now(UTC)
         self.warnings = []
         bulletin = await self._fetch_bulletin()
-        await self._refresh_enr(now)
-        await self._refresh_supplements(bulletin, now)
+        await self._refresh_aip(bulletin, now)
         self.last = await self.hass.async_add_executor_job(build, bulletin, self.enr, self.supplements, self.home, now)
         self.last.skipped.extend(self.warnings)
         return self.last
@@ -211,28 +212,44 @@ class AisNotamAdapter(BaseAirspaceAdapter):
                 response.raise_for_status()
                 return await response.read()
 
-    async def _refresh_enr(self, now: datetime) -> None:
-        if self.enr and self._enr_checked and now - self._enr_checked < ENR_5_1_POLL:
-            return
-        try:
-            page = await self._plain_get(ENR_5_1_URL)
-            self.enr = await self.hass.async_add_executor_job(_read_enr, page)
-            self._enr_checked = now
-        except Exception as err:  # keep the areas read before on any failure
-            self.warnings.append(f"ENR 5.1: {type(err).__name__}")
+    async def _get_all(self, urls: list[str]) -> list[bytes | Exception]:
+        """Every page or its error, in one timeout altogether: a slow server costs the same for one as for twenty."""
+        gate = asyncio.Semaphore(PARALLEL_REQUESTS)
 
-    async def _refresh_supplements(self, bulletin: Bulletin, now: datetime) -> None:
-        named = {n.supplement for n in bulletin.notams if n.kind == Kind.ACTIVATION and n.supplement}
-        for sup in named:
-            self._supplements_named[sup] = now
-            if sup in self.supplements:
-                continue
-            url = SUPPLEMENT_URL.format(year=sup.year, airac="A_" if sup.airac else "", number=sup.number)
+        async def get(url: str) -> bytes | Exception:
             try:
-                pdf = await self._plain_get(url)
-                self.supplements[sup] = await self.hass.async_add_executor_job(parse_supplement, pdf)
+                async with asyncio.timeout(REQUEST_TIMEOUT), gate:
+                    return await self._plain_get(url)
+            except Exception as err:
+                return err
+
+        return list(await asyncio.gather(*(get(url) for url in urls)))
+
+    async def _parse(self, parser: Callable[[bytes], dict[str, Area]], page: bytes | Exception) -> dict[str, Area]:
+        if isinstance(page, Exception):
+            raise page
+        return await self.hass.async_add_executor_job(parser, page)
+
+    async def _refresh_aip(self, bulletin: Bulletin, now: datetime) -> None:
+        """ENR 5.1 and the supplements not read yet: fetched side by side, parsed one at a time."""
+        named = {n.supplement for n in bulletin.notams if n.kind == Kind.ACTIVATION and n.supplement}
+        new = [sup for sup in named if sup not in self.supplements]
+        urls = [SUPPLEMENT_URL.format(year=sup.year, airac="A_" if sup.airac else "", number=sup.number) for sup in new]
+        enr_due = not (self.enr and self._enr_checked and now - self._enr_checked < ENR_5_1_POLL)
+        pages = await self._get_all([ENR_5_1_URL, *urls] if enr_due else urls)
+        if enr_due:
+            try:
+                self.enr = await self._parse(_read_enr, pages.pop(0))
+                self._enr_checked = now
+            except Exception as err:  # keep the areas read before on any failure
+                self.warnings.append(f"ENR 5.1: {type(err).__name__}")
+        for sup, pdf in zip(new, pages, strict=True):
+            try:
+                self.supplements[sup] = await self._parse(parse_supplement, pdf)
             except Exception as err:  # try again at the next poll
                 self.warnings.append(f"AIP SUP {sup.number:03d}/{sup.year}: {type(err).__name__}")
+        for sup in named:
+            self._supplements_named[sup] = now
         for sup, last in list(self._supplements_named.items()):
             if now - last > SUPPLEMENT_KEPT:
                 del self._supplements_named[sup]

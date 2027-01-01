@@ -2,7 +2,8 @@
 
 One hub lives in hass.data while any entry is loaded, so two locations never
 download the same 1.7 MB file twice. A source that fails keeps its last result
-and is tried again at the next refresh; the failure shows in adapters_status.
+and is tried again at the next refresh; the failure shows in adapters_status. A slow
+source finishes in the background: locations go on with what was read before.
 """
 
 from __future__ import annotations
@@ -13,7 +14,6 @@ from datetime import datetime
 import logging
 from typing import Any
 
-import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
@@ -22,7 +22,8 @@ from homeassistant.util import dt as dt_util
 from .adapters import AdapterResult, BaseAirspaceAdapter
 from .adapters.ais_notam import AisNotamAdapter
 from .adapters.traficom_uas import TraficomUasAdapter
-from .const import DOMAIN, SOURCE_AIS, SOURCE_UAS, STORAGE_KEY, STORAGE_VERSION
+from .const import DOMAIN, SOURCE_AIS, SOURCE_PATIENCE_S, SOURCE_UAS, STORAGE_KEY, STORAGE_VERSION
+from .exceptions import error_text
 from .models import AirspaceZone, NotamMessage
 
 _LOGGER = logging.getLogger(__name__)
@@ -32,8 +33,6 @@ STATUS_ERROR = "error"
 STATUS_STALE = "stale"  # Failed now; showing what was read before.
 STATUS_DISABLED = "disabled"
 STATUS_PENDING = "pending"
-
-FETCH_ERRORS = (aiohttp.ClientError, TimeoutError, ValueError, UnicodeDecodeError)
 
 
 @dataclass(slots=True)
@@ -56,6 +55,7 @@ class SourceHub:
             SOURCE_UAS: SourceState(TraficomUasAdapter(hass, session)),
         }
         self._lock = asyncio.Lock()
+        self._tasks: set[asyncio.Task[None]] = set()
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self._loaded = False
         self._save_pending = False
@@ -99,15 +99,32 @@ class SourceHub:
         self._save_pending = False
         return {SOURCE_AIS: ais.as_dict()}
 
-    async def async_refresh(self, now: datetime | None = None) -> None:
-        """Fetch every source in use whose cycle has come round. Sources run side by side."""
+    async def async_refresh(self, now: datetime | None = None, sources: list[str] | None = None) -> None:
+        """Fetch every source in use whose cycle has come round.
+
+        Waits for the end only until each of the given sources has been tried once. After
+        that a slow source gets a short while, and its result is used when it arrives.
+        """
+        task = self.hass.async_create_background_task(self._refresh(now or dt_util.utcnow()), f"{DOMAIN} sources")
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        tried = sources is not None and all(self.sources[key].status != STATUS_PENDING for key in sources)
+        await asyncio.wait({task}, timeout=SOURCE_PATIENCE_S if tried else None)
+        if task.done() and not task.cancelled():
+            task.result()
+
+    async def _refresh(self, now: datetime) -> None:
+        """Sources run side by side, refreshes one after another."""
+        failures = {key: state.failures for key, state in self.sources.items()}
         async with self._lock:
             await self._async_load()
-            now = now or dt_util.utcnow()
             due = [
                 state
                 for state in self.sources.values()
-                if state.users and (state.fetched is None or now - state.fetched >= state.adapter.interval)
+                if state.users
+                and (state.fetched is None or now - state.fetched >= state.adapter.interval)
+                # It failed for another location while this one waited: not again at once.
+                and state.failures <= failures[state.adapter.key]
             ]
             if not due:
                 return
@@ -117,7 +134,11 @@ class SourceHub:
                 self._store.async_delay_save(self._stored, 30)
 
     async def async_flush(self) -> None:
-        """Write a waiting save now, so that no old timer outlives the hub."""
+        """Stop fetching and write a waiting save now, so that no old task or timer outlives the hub."""
+        tasks = list(self._tasks)
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         if self._save_pending:
             await self._store.async_save(self._stored())
 
@@ -125,10 +146,12 @@ class SourceHub:
         key = state.adapter.key
         try:
             await state.adapter.async_fetch()
-        except FETCH_ERRORS as err:
+        except Exception as err:  # a page in a new shape must not stop the other source
             state.failures += 1
-            state.error = str(err) or type(err).__name__
+            state.error = error_text(err)
             state.status = STATUS_STALE if state.adapter.last else STATUS_ERROR
+            # The page may have been read but not understood: ask for it whole again, not for a 304.
+            state.adapter.etag = state.adapter.last_modified = None
             # Try again at the next refresh, not a whole cycle later; warn once.
             state.fetched = None
             if state.failures == 1:

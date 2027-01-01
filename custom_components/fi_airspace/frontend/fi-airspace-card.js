@@ -6,7 +6,7 @@
  * - custom:fi-airspace-status-card  a compact tile: free / caution / restricted and the nearest restriction
  */
 
-const CARD_VERSION = "0.8.1";
+const CARD_VERSION = "0.8.2";
 const DOMAIN = "fi_airspace";
 
 export const COLORS = {
@@ -426,6 +426,7 @@ export function routeText(a) {
 // layer and the pins HTML on top.
 
 const TILE = 256;
+const TILE_RETRIES = 3;
 const MIN_ZOOM = 5;
 const MAX_ZOOM = 17;
 const PIN_SIZE = 30;
@@ -814,7 +815,16 @@ class AirspaceMap {
           // Home Assistant sends no Referer to other sites, but the OpenStreetMap
           // tile usage policy requires one: send the origin only.
           img.referrerPolicy = "strict-origin-when-cross-origin";
-          img.addEventListener("error", () => img.classList.add("missing"));
+          let tries = 0;
+          img.addEventListener("load", () => img.classList.remove("missing"));
+          img.addEventListener("error", () => {
+            img.classList.add("missing");
+            // A few more tries, further apart each time, while the tile is still on the map.
+            if (++tries > TILE_RETRIES) return;
+            setTimeout(() => {
+              if (img.isConnected && this.tiles.get(key) === img) img.src = img.src;
+            }, 5000 * tries);
+          });
           img.src = tileUrl(template, z, ((tx % n) + n) % n, ty);
           this.tiles.set(key, img);
           layer.appendChild(img);
@@ -1289,9 +1299,22 @@ class BaseCard extends HTMLElement {
     this._render();
   }
 
+  // Home Assistant sets this at every state change in the house: draw only when something shown here changed.
   set hass(hass) {
+    const old = this._hass;
     this._hass = hass;
+    if (!old || this._changed(old, hass)) this._render();
+  }
+
+  // Back on the page after another view: the map was taken down, so draw it again.
+  connectedCallback() {
     this._render();
+  }
+
+  _changed(old, hass) {
+    return !this._ents
+      || ["entities", "locale", "language", "config", "themes"].some((key) => old[key] !== hass[key])
+      || Object.values(this._ents).some((id) => old.states?.[id] !== hass.states?.[id]);
   }
 
   _device() {

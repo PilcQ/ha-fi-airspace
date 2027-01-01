@@ -147,6 +147,10 @@ def parse_uas_zones(text: str | bytes, now: datetime) -> AdapterResult:
     return result
 
 
+def _digest(text: bytes) -> str:
+    return hashlib.sha256(text).hexdigest()
+
+
 class TraficomUasAdapter(BaseAirspaceAdapter):
     """The server sends no ETag or Last-Modified (checked 2026-12-19), so the file is
     fetched whole every 6 hours and parsed again only when its content changed.
@@ -167,7 +171,7 @@ class TraficomUasAdapter(BaseAirspaceAdapter):
                 return self.last
             self.etag = self.last_modified = None
             text = await self.get(URL)
-        digest = hashlib.sha256(text).hexdigest()
+        digest = await self.hass.async_add_executor_job(_digest, text)
         if self.last is not None and digest == self._digest:
             return self.last
         now = datetime.now(UTC)

@@ -12,6 +12,11 @@ ATTRIBUTION: Final = "Traficom (UAS-ilmatilavyöhykkeet), Fintraffic ANS (ais.fi
 # How often each location is evaluated again: windows open and close between source fetches.
 UPDATE_INTERVAL: Final = timedelta(minutes=5)
 
+# Setting up waits at most this long for aircraft, birds and drone flights; slower ones arrive later.
+SETUP_PATIENCE_S: Final = 10
+# A location that already has its areas waits at most this long for a slow source before it goes on with them.
+SOURCE_PATIENCE_S: Final = 10
+
 CONF_RADIUS: Final = "radius"
 CONF_ZONE_TYPES: Final = "zone_types"
 CONF_ALTITUDE_BAND: Final = "altitude_band"
@@ -72,6 +77,8 @@ DEFAULT_BIRD_DAYS: Final = 7
 MIN_BIRD_DAYS: Final = 1
 MAX_BIRD_DAYS: Final = 30
 BIRD_INTERVAL: Final = timedelta(minutes=30)
+# After a failure, so that one missed answer does not leave the birds out for half an hour.
+BIRD_RETRY_INTERVAL: Final = timedelta(minutes=5)
 BIRD_ATTRIBUTION: Final = "Lintuhavainnot: laji.fi / Suomen Lajitietokeskus (CC BY 4.0, CC BY-NC 4.0)"
 EVENT_BIRD_SPECIES: Final = f"{DOMAIN}_bird_species"
 

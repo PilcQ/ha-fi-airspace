@@ -34,10 +34,14 @@ ADSBFI_URL = "https://opendata.adsb.fi/api/v3/lat/{lat:.4f}/lon/{lon:.4f}/dist/{
 ADSBFI_MAX_NM = 250
 # Locations take turns this far apart; five of them fit in one 15 second update interval.
 ADSBFI_SPACING_S = 3.0
+# Positions are old news after this; the next update asks again.
+AIRCRAFT_TIMEOUT = 10
 STANDING_DATA = "https://raw.githubusercontent.com/vradarserver/standing-data/main"
 CACHE_S = 24 * 3600
 # New route lookups per update, so a busy sky does not fetch dozens of files at once.
 ROUTE_LOOKUPS_PER_UPDATE = 4
+# After a failure no location asks for routes until this has passed.
+ROUTE_PAUSE_S = 120
 
 
 def nautical_miles(km: float) -> int:
@@ -61,7 +65,7 @@ class AdsbFiLimiter:
 
 async def _get_bytes(session: ClientSession, url: str) -> bytes:
     """The raw response; it is decoded in the executor with the rest of the parsing."""
-    async with asyncio.timeout(REQUEST_TIMEOUT):
+    async with asyncio.timeout(AIRCRAFT_TIMEOUT):
         async with session.get(url, headers={"Accept": "application/json"}) as response:
             response.raise_for_status()
             return await response.read()
@@ -96,6 +100,15 @@ class RouteLookup:
         self._airports: dict[str, tuple[float, dict[str, Airport] | None]] = {}
         self._lock = asyncio.Lock()
         self.errors = 0
+        self._paused_until = 0.0
+
+    @property
+    def paused(self) -> bool:
+        return time.monotonic() < self._paused_until
+
+    def pause(self) -> None:
+        self.errors += 1
+        self._paused_until = time.monotonic() + ROUTE_PAUSE_S
 
     async def _file(self, path: str) -> bytes | None:
         async with asyncio.timeout(REQUEST_TIMEOUT):

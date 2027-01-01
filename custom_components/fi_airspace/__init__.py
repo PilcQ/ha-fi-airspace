@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
 from .aircraft_coordinator import AircraftCoordinator
 from .bird_coordinator import BirdCoordinator
-from .const import AIRCRAFT_OFF, DOMAIN, STORAGE_KEY, STORAGE_VERSION
+from .const import AIRCRAFT_OFF, DOMAIN, SETUP_PATIENCE_S, STORAGE_KEY, STORAGE_VERSION
 from .coordinator import FiAirspaceConfigEntry, FiAirspaceCoordinator
 from .drone_coordinator import DroneCoordinator
 from .frontend import async_register_card
@@ -23,16 +25,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: FiAirspaceConfigEntry) -
     s = coordinator.settings
     if s.aircraft_source != AIRCRAFT_OFF:
         coordinator.aircraft = AircraftCoordinator(hass, entry, s.aircraft_source, s.receiver_url, s.point, s.radius_km)
-        # Aircraft that cannot be read make their sensors unavailable, never the whole location.
-        await coordinator.aircraft.async_refresh()
     if s.laji_token:
         coordinator.birds = BirdCoordinator(hass, entry, s.laji_token, s.point, s.radius_km, s.bird_days)
-        # Birds that cannot be read make only their own sensors unavailable.
-        await coordinator.birds.async_refresh()
     if s.drone_flights:
         coordinator.drones = DroneCoordinator(hass, entry, s.point, s.radius_km)
-        # Flights that cannot be read make only their own sensor unavailable.
-        await coordinator.drones.async_refresh()
+    # Extras that cannot be read make only their own sensors unavailable, and slow ones
+    # finish in the background: neither holds up the location or Home Assistant's start.
+    extras = [c for c in (coordinator.aircraft, coordinator.birds, coordinator.drones) if c is not None]
+    if extras:
+        await asyncio.wait(
+            [entry.async_create_background_task(hass, c.async_refresh(), f"{c.name} first refresh") for c in extras],
+            timeout=SETUP_PATIENCE_S,
+        )
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))

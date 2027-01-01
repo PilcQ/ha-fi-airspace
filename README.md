@@ -268,14 +268,14 @@ Details of the endpoints are in [docs/sources.md](docs/sources.md). The NOTAM an
 
 ## Troubleshooting
 
-- **Status is unknown or the sensors are unavailable.** A source could not be reached. `sensor.fi_airspace_last_updated` shows each source in `adapters_status` (`ok`, `stale`, `error`). The last good data is used while a source is down.
+- **Status is unknown or the sensors are unavailable.** A source could not be reached. `sensor.fi_airspace_last_updated` shows each source in `adapters_status` (`ok`, `stale`, `error`). The last good data is used while a source is down. A slow or failing source does not hold up the others or Home Assistant's start: aircraft, birds and drone flights that take longer than 10 seconds appear when they arrive.
 - **An area is shown but the status stays free.** The area starts above your height band, or it is not in force right now. Choose *Low airspace* or *All heights* in **Configure** if you need them.
 - **Heights look wrong.** Heights above sea level are compared with Home Assistant's elevation (**Settings → System → General**).
 - **No aircraft are shown.** `sensor.fi_airspace_aircraft_count` is unavailable when adsb.fi or your receiver cannot be reached. Aircraft on the ground and positions older than a minute are left out. With your own receiver, open the `aircraft.json` address in a browser on the same network to check it.
 - **An aircraft has no selected altitude, wind or temperature.** Not every aircraft sends them. The row is then left out.
 - **An aircraft has no route.** Not every callsign is in the public route data, and private and military flights usually are not.
 - **No drone flights.** If the card has no drone flight list at all, turn on **Announced drone flights** in **Configure** for that location. An empty list is normal: often none are announced within the radius. If `sensor.fi_airspace_drone_flights` is unavailable, Fintraffic Sky could not be read: the log shows the reason.
-- **No bird observations.** `sensor.fi_airspace_bird_observations` is unavailable when laji.fi cannot be reached. If laji.fi refuses the token, the log says so: enter a new token in **Configure**. In winter and in sparsely watched places there can simply be few observations; try more days or a larger radius.
+- **No bird observations.** `sensor.fi_airspace_bird_observations` is unavailable when laji.fi cannot be reached. It is tried again after 5 minutes. If laji.fi refuses the token, the log says so: enter a new token in **Configure**. In winter and in sparsely watched places there can simply be few observations; try more days or a larger radius.
 - **The card is not found.** Clear the browser cache or reload the page after updating.
 
 When you [report a problem](https://github.com/PilcQ/ha-fi-airspace/issues), attach the diagnostics file: **Settings → Devices & services → Suomen ilmatila → ⋮ → Download diagnostics**. Your location is removed from it.

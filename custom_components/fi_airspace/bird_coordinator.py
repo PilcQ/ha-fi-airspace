@@ -7,7 +7,6 @@ from datetime import datetime
 import logging
 from typing import TYPE_CHECKING
 
-import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -15,15 +14,13 @@ from homeassistant.util import dt as dt_util
 
 from .adapters.laji import LajiAuthError, fetch_observations
 from .birds import BirdObservation, Species, observation_attributes, parse_payload, species_of
-from .const import BIRD_INTERVAL, DOMAIN, EVENT_BIRD_SPECIES
-from .exceptions import error_text
+from .const import BIRD_INTERVAL, BIRD_RETRY_INTERVAL, DOMAIN, EVENT_BIRD_SPECIES
+from .exceptions import FETCH_ERRORS, error_text
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
-
-FETCH_ERRORS = (aiohttp.ClientError, TimeoutError, ValueError)
 
 
 @dataclass(slots=True)
@@ -71,9 +68,11 @@ class BirdCoordinator(DataUpdateCoordinator[BirdView]):
         except LajiAuthError as err:
             self.failures += 1
             self.token_refused = True
+            self.update_interval = BIRD_INTERVAL
             raise UpdateFailed(translation_domain=DOMAIN, translation_key="bird_token_refused") from err
         except FETCH_ERRORS as err:
             self.failures += 1
+            self.update_interval = BIRD_RETRY_INTERVAL
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="birds_failed",
@@ -81,6 +80,7 @@ class BirdCoordinator(DataUpdateCoordinator[BirdView]):
             ) from None
         self.failures = 0
         self.token_refused = False
+        self.update_interval = BIRD_INTERVAL
         species = species_of(observations)
         self._fire_new_species(species)
         return BirdView(observations=observations, species=species, updated=dt_util.utcnow())
