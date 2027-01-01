@@ -1,6 +1,6 @@
 # Data sources
 
-Checked on 19 December 2026. Every request goes through Home Assistant's shared aiohttp session with a 30 second timeout. Parsing runs in an executor thread, never in the event loop.
+Checked on 19 December 2026. Every request goes through Home Assistant's shared aiohttp session with a timeout: 10 seconds for aircraft positions, 30 seconds for the others. ENR 5.1 and the AIP supplements share one 30 second timeout, and a whole round of drone flights takes at most 60 seconds. A source that fails or is slow never holds up the others: locations go on with what was read before. Parsing runs in an executor thread, never in the event loop.
 
 ## 1. Traficom – UAS geographical zones (UAS-ilmatilavyöhykkeet)
 
@@ -51,9 +51,9 @@ State-border stretches (EFR100, EFD400) use the National Land Survey of Finland'
 | --- | --- |
 | Adapter | `adapters/adsb.py`, parsing in `aircraft.py`, coordinator `aircraft_coordinator.py` |
 | adsb.fi | `https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{NM}` – aircraft within a radius (at most 250 NM), ADSBExchange v2 JSON (`ac[]`, `now` in ms) |
-| Terms | Free for personal, non-commercial use; cite adsb.fi with a link (done in the attribution and on the card). At most one request a second: a shared limiter spaces the requests of all locations 1.1 s apart. |
+| Terms | Free for personal, non-commercial use; cite adsb.fi with a link (done in the attribution and on the card). At most one request a second: a shared limiter spaces the requests of all locations 3 s apart. |
 | Own receiver | `aircraft.json` of readsb, dump1090-fa or tar1090 (`aircraft[]`, `now` in seconds), read every 5 seconds. Only the address is stored; diagnostics say only whether one is set. |
-| Routes | [vradarserver/standing-data](https://github.com/vradarserver/standing-data), CC0: `routes/schema-01/{c}/{CODE}-all.csv` (or `-{n}.csv` for the largest airlines) and `airports/schema-01/{c}/{XX}.csv` from raw.githubusercontent.com. Each file is cached for 24 hours and at most 4 new callsigns are looked up per update. A route is shown only when the aircraft is within max(60 km, 15 % of the leg) of the leg. |
+| Routes | [vradarserver/standing-data](https://github.com/vradarserver/standing-data), CC0: `routes/schema-01/{c}/{CODE}-all.csv` (or `-{n}.csv` for the largest airlines) and `airports/schema-01/{c}/{XX}.csv` from raw.githubusercontent.com. Each file is cached for 24 hours and at most 4 new callsigns are looked up per update, in the background; after a failure lookups pause for 2 minutes. A route is shown only when the aircraft is within max(60 km, 15 % of the leg) of the leg. |
 | Left out | adsb.lol route API (answered 201 with an empty body, then 429); OpenSky (needs an account for useful limits); Flightradar24 and FlightAware (commercial, no open terms). |
 
 Normalisation: altitude from barometric feet to metres (`ground` → on the ground, left out by default), speed from knots to km/h, vertical rate from ft/min to m/s, emitter category A1–A7/B1–B7 to plane, helicopter, glider, balloon, ultralight or drone (with known helicopter type designators when the category is missing). Surface vehicles (C*) are skipped. Positions older than 60 s are dropped. Tracks are kept in memory for 15 minutes, at most 60 points per aircraft.

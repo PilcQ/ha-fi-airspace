@@ -21,6 +21,9 @@ if TYPE_CHECKING:
     from aiohttp import ClientSession
     from homeassistant.core import HomeAssistant
 
+# The whole round: the page and three days.
+ROUND_TIMEOUT = 60
+
 PAGE_URL = "https://sky.fintraffic.fi/"
 FLIGHTS_URL = f"{PAGE_URL}drone/flights"
 _TOKEN = re.compile(rb'name="__RequestVerificationToken"[^>]*?value="([^"]+)"')
@@ -44,6 +47,7 @@ class SkyClient:
         self._headers: dict[str, str] | None = None
         self._flights: list[DroneFlight] = []
         self._fetched: datetime | None = None
+        self._failures = 0
         self._lock = asyncio.Lock()
 
     @classmethod
@@ -55,15 +59,24 @@ class SkyClient:
 
     async def async_flights(self, now: datetime) -> list[DroneFlight]:
         """Every announced flight in Finland, fetched at most once per cycle."""
+        failures = self._failures
         async with self._lock:
+            if self._failures != failures:
+                # It failed for another location while this one waited: not again at once.
+                raise SkyError("failed for another location just now")
             # A little slack, so that locations on the same cycle share one fetch.
             if self._fetched and now - self._fetched < DRONE_FLIGHT_INTERVAL - timedelta(seconds=30):
                 return self._flights
             flights: dict[str, DroneFlight] = {}
-            # Yesterday's too: a flight can run past midnight.
-            for offset in (-1, 0, 1):
-                for flight in await self._async_day(now.date() + timedelta(days=offset)):
-                    flights[flight.id] = flight
+            try:
+                async with asyncio.timeout(ROUND_TIMEOUT):
+                    # Yesterday's too: a flight can run past midnight.
+                    for offset in (-1, 0, 1):
+                        for flight in await self._async_day(now.date() + timedelta(days=offset)):
+                            flights[flight.id] = flight
+            except Exception:
+                self._failures += 1
+                raise
             self._flights, self._fetched = list(flights.values()), now
             return self._flights
 

@@ -33,6 +33,7 @@ from .const import (
     DEFAULT_ZONE_TYPES,
     DOMAIN,
     EVENT_NEW_RESTRICTION,
+    SOURCE_AIS,
     SOURCE_OPTIONS,
     UPDATE_INTERVAL,
 )
@@ -116,8 +117,8 @@ class FiAirspaceCoordinator(DataUpdateCoordinator[AirspaceView]):
 
     async def _async_update_data(self) -> AirspaceView:
         now = dt_util.utcnow()
-        await self.hub.async_refresh(now)
         s = self.settings
+        await self.hub.async_refresh(now, s.sources)
         if not self.hub.any_data(s.sources):
             status = self.hub.status(s.sources)
             raise UpdateFailed(
@@ -145,6 +146,9 @@ class FiAirspaceCoordinator(DataUpdateCoordinator[AirspaceView]):
         """An event for each restricted or prohibited zone that appears within the radius."""
         blocking = [n for n in view.zones if n.zone.restriction in BLOCKING and n.zone.source != "traficom_uas"]
         ids = {n.zone.id for n in blocking}
+        if SOURCE_AIS in self.settings.sources and self.hub.sources[SOURCE_AIS].adapter.last is None:
+            # Not read yet: otherwise every area in force would be news once it is.
+            return
         if self._seen is None:
             self._seen = ids
             return

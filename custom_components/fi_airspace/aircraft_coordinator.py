@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime
 import logging
@@ -9,7 +10,7 @@ import time
 from typing import TYPE_CHECKING
 
 import aiohttp
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -17,16 +18,17 @@ from homeassistant.util import dt as dt_util
 from .adapters.adsb import ROUTE_LOOKUPS_PER_UPDATE, AdsbFiLimiter, RouteLookup, fetch_adsbfi, fetch_receiver
 from .aircraft import MAX_LISTED_AIRCRAFT, Aircraft, Route, Trails, aircraft_attributes, parse_payload
 from .const import AIRCRAFT_ADSBFI, AIRCRAFT_INTERVALS, DOMAIN, EVENT_AIRCRAFT_NEARBY
-from .exceptions import error_text
+from .exceptions import FETCH_ERRORS, error_text
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
-FETCH_ERRORS = (aiohttp.ClientError, TimeoutError, ValueError)
 # A route found (or not found) for a callsign is trusted this long.
 ROUTE_TTL_S = 3 * 3600
+# How long an update waits for routes not known yet.
+ROUTE_PATIENCE_S = 2
 # An aircraft that comes back within this is not news again.
 NEARBY_MEMORY_S = 30 * 60
 
@@ -79,6 +81,7 @@ class AircraftCoordinator(DataUpdateCoordinator[AircraftView]):
         self.limiter, self.routes = shared(hass)
         self.trails = Trails()
         self._routes: dict[str, tuple[float, Route | None]] = {}
+        self._route_task: asyncio.Task[None] | None = None
         self._nearby: dict[str, float] | None = None
         self.failures = 0
 
@@ -109,26 +112,50 @@ class AircraftCoordinator(DataUpdateCoordinator[AircraftView]):
         return AircraftView(aircraft=aircraft, total=total, updated=dt_util.utcnow())
 
     async def _add_routes(self, aircraft: list[Aircraft], now: float) -> None:
+        """Known routes at once, new ones in the background: positions never wait long for them."""
         for key in [k for k, (at, _) in self._routes.items() if now - at > ROUTE_TTL_S]:
             del self._routes[key]
-        lookups = 0
+        missing = [a for a in aircraft if a.callsign and not a.on_ground and a.callsign not in self._routes]
+        if missing and not self.routes.paused and (self._route_task is None or self._route_task.done()):
+            assert self.config_entry
+            self._route_task = self.config_entry.async_create_background_task(
+                self.hass, self._look_up(missing[:ROUTE_LOOKUPS_PER_UPDATE]), f"{self.name} routes"
+            )
+            # Files read before answer at once, so most routes still come with the position.
+            await asyncio.wait({self._route_task}, timeout=ROUTE_PATIENCE_S)
+            if not self._route_task.done():
+                self._route_task.add_done_callback(self._late_routes)
+        self._set_routes(aircraft)
+
+    async def _look_up(self, aircraft: list[Aircraft]) -> None:
         for a in aircraft:
-            if not a.callsign or a.on_ground:
-                continue
-            cached = self._routes.get(a.callsign)
-            if cached is None:
-                if lookups >= ROUTE_LOOKUPS_PER_UPDATE:
-                    continue
-                lookups += 1
-                try:
-                    route = await self.routes.lookup(a.callsign, (a.lat, a.lon))
-                except (aiohttp.ClientError, TimeoutError) as err:
-                    self.routes.errors += 1
-                    _LOGGER.debug("Route lookup failed: %s", error_text(err))
-                    continue
-                cached = (now, route)
-                self._routes[a.callsign] = cached
-            a.route = cached[1]
+            if self.routes.paused:
+                return
+            assert a.callsign
+            try:
+                route = await self.routes.lookup(a.callsign, (a.lat, a.lon))
+            except (aiohttp.ClientError, TimeoutError) as err:
+                self.routes.pause()
+                _LOGGER.debug("Route lookup failed: %s", error_text(err))
+                return
+            except FETCH_ERRORS as err:  # A file that cannot be read: this flight has no route.
+                self.routes.errors += 1
+                _LOGGER.debug("Route file not understood: %s", error_text(err))
+                route = None
+            self._routes[a.callsign] = (time.monotonic(), route)
+
+    def _set_routes(self, aircraft: list[Aircraft]) -> None:
+        for a in aircraft:
+            if a.callsign and not a.on_ground and (known := self._routes.get(a.callsign)):
+                a.route = known[1]
+
+    @callback
+    def _late_routes(self, task: asyncio.Task[None]) -> None:
+        """Routes that came after their positions were already shown."""
+        if task.cancelled() or self.data is None:
+            return
+        self._set_routes(self.data.aircraft)
+        self.async_update_listeners()
 
     def _fire_nearby(self, aircraft: list[Aircraft], now: float) -> None:
         """An event the first time an aircraft is seen within the radius; none on the first update."""

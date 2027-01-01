@@ -7,7 +7,6 @@ from datetime import datetime
 import logging
 from typing import TYPE_CHECKING
 
-import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -16,14 +15,12 @@ from homeassistant.util import dt as dt_util
 from .adapters.fintraffic_sky import SkyClient
 from .const import AHEAD, DOMAIN, DRONE_FLIGHT_INTERVAL, EVENT_DRONE_FLIGHT
 from .drone_flights import NearbyFlight, flight_attributes, nearby
-from .exceptions import error_text
+from .exceptions import FETCH_ERRORS, error_text
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
-
-FETCH_ERRORS = (aiohttp.ClientError, TimeoutError, ValueError)
 
 
 @dataclass(slots=True)
